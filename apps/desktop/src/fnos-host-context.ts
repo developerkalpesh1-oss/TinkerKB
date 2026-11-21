@@ -30,7 +30,7 @@ export class FnOsHostContext {
       && context.profile.webOrigin === profile.webOrigin;
   }
   private ensure(profile: WorkspaceProfile): HostContext {
-    if (profile.kind !== "remote-web" || profile.deployment !== "fnos") throw new Error("仅 fnOS 连接支持宿主会话");
+    if (profile.kind !== "remote-web" || profile.deployment !== "fnos") throw new Error("Only fnOS connections support host sessions");
     if (this.current && this.matches(this.current, profile)) return this.current;
     this.close();
     const context = { profile, handle: this.adapter.create(profile), abort: new AbortController() };

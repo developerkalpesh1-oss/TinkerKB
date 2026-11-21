@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import en from "../../messages/en-US.json";
-import zh from "../../messages/zh-CN.json";
+import messages from "../../messages/en-US.json";
 import {
   DEFAULT_UNIVERSE_VIEW_PREFERENCES,
   UNIVERSE_VIEW_LIMITS,
@@ -77,24 +76,19 @@ describe("knowledge universe settings contract", () => {
     });
   });
 
-  it("keeps user-facing copy aligned in both locales", () => {
-    for (const messages of [zh, en]) {
-      expect(messages.AppShell.graphSettings).toBeTruthy();
-      expect(messages.GraphSettings.drawer.title).toBeTruthy();
-      expect(messages.GraphSettings.cards.enabled.title).toBeTruthy();
-      expect(messages.GraphSettings.cards.preview.title).toBeTruthy();
-      expect(messages.GraphSettings.eventWindow.title).toBeTruthy();
-      expect(messages.GraphSettings.cacheCapacity.title).toBeTruthy();
-      expect(messages.GraphSettings.temporal.page.title).toBeTruthy();
-      expect(messages.GraphSettings.temporal.prefetch.title).toBeTruthy();
-      expect(messages.GraphSettings.entityTypes.title).toBeTruthy();
-    }
-    expect(zh.GraphSettings.entityTypes.description)
-      .toContain("实体及其事项连线一起隐藏");
-    expect(en.GraphSettings.entityTypes.description)
+  it("keeps user-facing graph settings copy present in the English catalog", () => {
+    expect(messages.AppShell.graphSettings).toBeTruthy();
+    expect(messages.GraphSettings.drawer.title).toBeTruthy();
+    expect(messages.GraphSettings.cards.enabled.title).toBeTruthy();
+    expect(messages.GraphSettings.cards.preview.title).toBeTruthy();
+    expect(messages.GraphSettings.eventWindow.title).toBeTruthy();
+    expect(messages.GraphSettings.cacheCapacity.title).toBeTruthy();
+    expect(messages.GraphSettings.temporal.page.title).toBeTruthy();
+    expect(messages.GraphSettings.temporal.prefetch.title).toBeTruthy();
+    expect(messages.GraphSettings.entityTypes.title).toBeTruthy();
+    expect(messages.GraphSettings.entityTypes.description)
       .toContain("entities and their event links hide together");
-    expect(JSON.stringify(zh.GraphSettings)).not.toContain("事件包");
-    expect(JSON.stringify(en.GraphSettings).toLowerCase())
+    expect(JSON.stringify(messages.GraphSettings).toLowerCase())
       .not.toContain("event bundle");
   });
 });

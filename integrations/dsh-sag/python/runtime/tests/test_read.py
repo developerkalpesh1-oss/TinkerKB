@@ -30,14 +30,14 @@ class FakePool:
 
 
 def record(content: str, *, chunk_id: str = "chunk", events: tuple[object, ...] = ()) -> object:
-    chunk = SimpleNamespace(id=chunk_id, heading="上传说明", content=content, source_id="manual")
+    chunk = SimpleNamespace(id=chunk_id, heading="Upload guide", content=content, source_id="manual")
     return SimpleNamespace(chunk=chunk, events=events)
 
 
 @pytest.mark.asyncio
 async def test_read_resolves_exact_evidence_and_pages_unicode_by_code_point() -> None:
-    event = SimpleNamespace(id="e1", title="限制", summary="最大 100 MiB", category="rule", rank=2, content="secret")
-    engine = FakeEngine((record("中文😀abcdef", events=(event,)),))
+    event = SimpleNamespace(id="e1", title="Limit", summary="Max 100 MiB", category="rule", rank=2, content="secret")
+    engine = FakeEngine((record("sample😀abcdef", events=(event,)),))
     pool = FakePool(engine)
     codec = EvidenceRefCodec({"product-docs"})
     reference = codec.encode(EvidenceLocator("product-docs", "manual", "chunk"))
@@ -48,12 +48,12 @@ async def test_read_resolves_exact_evidence_and_pages_unicode_by_code_point() ->
     assert pool.namespaces == ["product-docs"]
     assert engine.calls == [("manual", ("chunk",), 10)]
     assert value == {
-        "title": "上传说明",
-        "content": "文😀ab",
+        "title": "Upload guide",
+        "content": "X😀ab",
         "offset": 1,
         "nextOffset": 5,
         "totalChars": 9,
-        "events": [{"id": "e1", "title": "限制", "summary": "最大 100 MiB", "category": "rule", "rank": 2}],
+        "events": [{"id": "e1", "title": "Limit", "summary": "Max 100 MiB", "category": "rule", "rank": 2}],
     }
 
 
@@ -65,7 +65,7 @@ async def test_read_omits_next_offset_at_eof_and_can_omit_events() -> None:
 
     value = await adapter.read(ReadParams(evidenceRef=reference, offset=3, maxChars=10, includeEvents=False))
 
-    assert value == {"title": "上传说明", "content": "", "offset": 3, "totalChars": 3}
+    assert value == {"title": "Upload guide", "content": "", "offset": 3, "totalChars": 3}
 
 
 @pytest.mark.asyncio

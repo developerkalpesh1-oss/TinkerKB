@@ -55,12 +55,12 @@ const runtime = new RuntimeController<ManagedRuntime>(
 const exitController = new ExitController(
   async () => runtime.session ? runtime.session.inspectActivity() : false,
   async (reason, active) => {
-    const action = reason === "update" ? "重启并安装" : "退出";
+    const action = reason === "update" ? "Restart and install" : "Quit";
     const result = await dialog.showMessageBox({
       type: "warning", title: "SAG", message: active === null
-        ? "暂时无法确认后台任务状态" : "仍有正在处理或排队的任务",
-      detail: `${action}会中断未完成的处理。你可以取消并等待任务完成后再试。`,
-      buttons: ["取消", `仍然${action}`], defaultId: 0, cancelId: 0,
+        ? "Background task state could not be confirmed" : "Tasks are still processing or queued",
+      detail: `${action} will interrupt unfinished work. Cancel and wait for tasks to finish, or continue anyway.`,
+      buttons: ["Cancel", action], defaultId: 0, cancelId: 0,
     });
     return result.response === 1;
   },
@@ -94,9 +94,9 @@ const workspaces = new WorkspaceController(profiles, {
   stopLocal: () => runtime.stop(),
   inspectLocal: async () => runtime.session ? runtime.session.inspectActivity() : false,
   confirmSwitch: async active => (await dialog.showMessageBox({
-    type: "warning", title: "切换工作区", message: active === null ? "无法确认本机任务状态" : "本机仍有正在处理的任务",
-    detail: "切换到 NAS 会停止本机服务，未完成任务将在下次启动时恢复。",
-    buttons: ["取消", "停止本机服务并切换"], defaultId: 0, cancelId: 0,
+    type: "warning", title: "Switch workspace", message: active === null ? "Could not confirm local task state" : "Local tasks are still processing",
+    detail: "Switching to NAS stops local services. Unfinished tasks resume on the next local start.",
+    buttons: ["Cancel", "Stop local services and switch"], defaultId: 0, cancelId: 0,
   })).response === 1,
 });
 const fnosHost = new FnOsHostContext({
@@ -111,21 +111,21 @@ async function checkRemoteWorkspace(profile: WorkspaceProfile, signal: AbortSign
       { signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]), redirect: "error" });
     if ([401, 403].includes(response.status)) {
       await response.body?.cancel();
-      return { ok: false, message: profile.deployment === "fnos" ? "请先在此连接的 NAS 宿主窗口完成登录。"
-        : "请先打开工作区，在此连接的独立窗口登录服务器。" };
+      return { ok: false, message: profile.deployment === "fnos" ? "Finish sign-in in this connection's NAS host window first."
+        : "Open the workspace and sign in to the server in its dedicated window first." };
     }
     if (!response.ok) {
       await response.body?.cancel();
-      return { ok: false, message: `工作台 API 返回 HTTP ${response.status}。请检查应用前缀与服务状态。` };
+      return { ok: false, message: `Workspace API returned HTTP ${response.status}. Check the app prefix and service status.` };
     }
     const capabilities: unknown = await response.json();
     if (!capabilities || typeof capabilities !== "object" || !("llm_configured" in capabilities)) {
-      return { ok: false, message: "此地址未提供兼容的 SAG 工作台，请确认应用前缀与服务器版本。" };
+      return { ok: false, message: "This address does not expose a compatible SAG workspace. Check the app prefix and server version." };
     }
-    return { ok: true, message: "SAG 工作台可连接。打开工作区后确认服务器和当前登录身份。" };
+    return { ok: true, message: "SAG workspace is reachable. Open the workspace to confirm the server and signed-in identity." };
   } catch { return { ok: false, message: profile.deployment === "fnos"
-    ? "宿主会话尚未就绪。请检查网络与地址，并在 NAS 宿主窗口完成登录。"
-    : "无法验证工作台。请检查网络、证书与地址；如需要登录，先打开工作区。" }; }
+    ? "Host session is not ready. Check network and address, then finish sign-in in the NAS host window."
+    : "Could not verify the workspace. Check network, certificates, and address; open the workspace to sign in if needed." }; }
 }
 
 async function openWorkspace(id: string, destination: WorkspaceDestination = "knowledge"): Promise<boolean> {
@@ -150,7 +150,7 @@ async function openWorkspace(id: string, destination: WorkspaceDestination = "kn
     const ready = await fnosHost.ready(opened.profile);
     if (quitting || generation !== workspaceGeneration) return false;
     if (!ready) {
-      workspaceMessage = "请先在 NAS 窗口完成登录，再打开连接。";
+      workspaceMessage = "Finish sign-in in the NAS window before opening the connection.";
       showWorkspaceManager(); splashWindow?.close(); splashWindow = null;
       return false;
     }
@@ -166,7 +166,7 @@ function showWorkspaceManager(): void {
     void managerWindow.reload(); managerWindow.show(); managerWindow.focus(); return;
   }
   managerWindow = new BrowserWindow({ width: 800, height: 640, minWidth: 640, minHeight: 480,
-    title: "SAG · 连接设置", backgroundColor: "#ffffff",
+    title: "SAG · Connections", backgroundColor: "#ffffff",
     webPreferences: { preload: path.join(__dirname, "workspace-preload.js"),
       nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true },
   });
@@ -178,9 +178,9 @@ function showWorkspaceManager(): void {
 function installWorkspaceMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === "darwin" ? [{ role: "appMenu" as const }] : []),
-    { label: "工作区", submenu: [
-      { label: "NAS / 远程连接…", accelerator: "CmdOrCtrl+Shift+W", click: showWorkspaceManager },
-      { label: "重试当前工作区", click: () => { const id = profiles.read().activeId; if (id) void openWorkspace(id).catch(error => { workspaceMessage = String(error); showWorkspaceManager(); }); } },
+    { label: "Workspace", submenu: [
+      { label: "NAS / remote connections…", accelerator: "CmdOrCtrl+Shift+W", click: showWorkspaceManager },
+      { label: "Retry current workspace", click: () => { const id = profiles.read().activeId; if (id) void openWorkspace(id).catch(error => { workspaceMessage = String(error); showWorkspaceManager(); }); } },
     ] },
     { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" },
   ]));
@@ -208,8 +208,8 @@ function registerWorkspaceIpc(): void {
     trust(event);
     const opened = await openWorkspace(id, "host-login");
     workspaceMessage = opened
-      ? "已打开 NAS 登录页。完成登录后，再打开连接。"
-      : "已取消工作区切换。";
+      ? "NAS sign-in page opened. Finish sign-in, then open the connection."
+      : "Workspace switch canceled.";
     return { opened };
   });
   ipcMain.handle("workspace:remove", async (event, id: string) => {
@@ -222,7 +222,7 @@ function registerWorkspaceIpc(): void {
   });
   ipcMain.handle("workspace:logout", async (event, id: string) => {
     trust(event); const profile = profiles.read().profiles.find(item => item.id === id && item.kind === "remote-web");
-    if (!profile) throw new Error("连接不存在");
+    if (!profile) throw new Error("Connection not found");
     const generation = ++workspaceGeneration;
     fnosHost.closeProfile(id);
     if (profile.deployment === "fnos" && workspaces.active?.id === id) {
@@ -236,15 +236,15 @@ function registerWorkspaceIpc(): void {
       if (quitting || generation !== workspaceGeneration) return { cleared: true, opened: false };
       const opened = await openWorkspace(id, "host-login");
       workspaceMessage = opened
-        ? "已清除登录状态并打开 NAS 登录页。完成登录后，再打开连接。"
-        : "已清除此连接的登录状态；工作区切换已取消。";
+        ? "Sign-in cleared and NAS login page opened. Finish sign-in, then open the connection."
+        : "Sign-in cleared for this connection; workspace switch canceled.";
       return { cleared: true, opened };
     }
     if (workspaces.active?.id === id) mainWindow?.reload(); return { cleared: true };
   });
   ipcMain.handle("workspace:check", async (event, id: string) => {
     trust(event); const profile = profiles.read().profiles.find(item => item.id === id && item.kind === "remote-web");
-    if (!profile) throw new Error("连接不存在");
+    if (!profile) throw new Error("Connection not found");
     return checkRemoteWorkspace(profile, AbortSignal.timeout(10_000));
   });
 }
@@ -291,7 +291,7 @@ function showStartupError(error: unknown): void {
       + `body{margin:0;background:#09090b;color:#fafafa;font:14px system-ui;`
       + `display:grid;place-items:center;min-height:100vh}`
       + `main{max-width:340px;text-align:center}p{color:#a1a1aa;line-height:1.5}`
-      + `</style><main><h2>SAG 启动失败</h2><p>${safeMessage}</p></main>`;
+      + `</style><main><h2>SAG failed to start</h2><p>${safeMessage}</p></main>`;
   void splashWindow?.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 }
 
@@ -428,7 +428,7 @@ function installNavigationPolicy(window: BrowserWindow, origin = trustedOrigin, 
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (boundary) {
       if (boundary.popupDisposition(currentBinding()) === "unsupported") {
-        workspaceMessage = "此工作台的授权弹窗路径尚不支持。请在主窗口登录；依赖弹窗或授权回跳的 NAS 登录需要完成宿主协议验证。";
+        workspaceMessage = "This workspace authorization popup path is not supported. Sign in from the main window; popup or redirect NAS login requires host protocol verification.";
         showWorkspaceManager();
       }
       return { action: "deny" };
@@ -451,7 +451,7 @@ function installNavigationPolicy(window: BrowserWindow, origin = trustedOrigin, 
 
 function createFnOsHostWindow(profile: WorkspaceProfile): HostWindow {
   const window = new BrowserWindow({ width: 1200, height: 840, show: false,
-    title: `SAG · ${profile.name} · NAS 宿主`, backgroundColor: "#09090b",
+    title: `SAG · ${profile.name} · NAS host`, backgroundColor: "#09090b",
     webPreferences: { partition: profile.partition, nodeIntegration: false,
       contextIsolation: true, sandbox: true, webSecurity: true },
   });
@@ -463,7 +463,7 @@ function createFnOsHostWindow(profile: WorkspaceProfile): HostWindow {
   window.on("closed", () => { fnosHost.closed(window); });
   window.webContents.on("did-fail-load", (_event, code, _description, _url, mainFrame) => {
     if (!mainFrame || code === -3 || quitting || !fnosHost.isCurrent(window, profile)) return;
-    workspaceMessage = "NAS 宿主页面无法连接。请检查网络、证书和连接地址。";
+    workspaceMessage = "Could not reach the NAS host page. Check network, certificates, and the connection address.";
     showWorkspaceManager();
   });
   return {
@@ -471,7 +471,7 @@ function createFnOsHostWindow(profile: WorkspaceProfile): HostWindow {
     destroy: () => window.destroy(),
     load: () => { void window.loadURL(`${profile.webOrigin}/`).catch(() => {
       if (quitting || !fnosHost.isCurrent(window, profile)) return;
-      workspaceMessage = "NAS 宿主页面无法连接。请检查网络、证书和连接地址。";
+      workspaceMessage = "Could not reach the NAS host page. Check network, certificates, and the connection address.";
       showWorkspaceManager();
     }); },
   };
@@ -505,10 +505,10 @@ function createMainWindow(webUrl: string, profile?: WorkspaceProfile): BrowserWi
     window.webContents.on("did-fail-load", (_event, code, _description, _url, mainFrame) => {
       if (!mainFrame || code === -3 || switching || quitting) return;
       workspaceMessage = code === -202 || code === -200
-        ? "服务器证书无效。请修复服务器证书后重试。"
+        ? "Server certificate is invalid. Fix the server certificate and try again."
         : code === -105 || code === -106 || code === -102
-          ? "工作台连接不可用。请检查网络、NAS 服务和工作台地址。"
-          : `工作台加载失败（${code}）。请检查地址，或重新登录。`;
+          ? "Workspace connection unavailable. Check network, NAS services, and the workspace URL."
+          : `Workspace failed to load (${code}). Check the URL or sign in again.`;
       showWorkspaceManager();
     });
   }
@@ -567,9 +567,9 @@ function presentRuntimeFailure(message: string): Promise<void> {
     await booting;
     if (quitting) { failureDialog = undefined; return; }
     const result = await dialog.showMessageBox({
-      type: "error", title: "SAG 本地服务不可用", message: "本地服务启动失败或意外停止",
-      detail: `${message}\n请检查日志；重试会重新启动本地服务，未完成的任务需在恢复后确认。`,
-      buttons: ["退出", "重试"], defaultId: 1, cancelId: 0,
+      type: "error", title: "SAG local services unavailable", message: "Local services failed to start or stopped unexpectedly",
+      detail: `${message}\nCheck the logs. Retry restarts local services; confirm unfinished tasks after recovery.`,
+      buttons: ["Quit", "Retry"], defaultId: 1, cancelId: 0,
     });
     failureDialog = undefined;
     if (quitting) return;
@@ -624,7 +624,7 @@ if (gotSingleInstanceLock) {
       setImmediate(() => app.quit());
     }).catch((error) => {
       log.error("Desktop shutdown failed", error);
-      dialog.showErrorBox("SAG 退出失败", "本地服务未能完成清理。请关闭 SAG 后重试；详情见日志。");
+      dialog.showErrorBox("SAG quit failed", "Local services did not shut down cleanly. Close SAG and try again; see logs for details.");
     });
   });
   app.on("will-quit", () => { log.info("Desktop will quit"); });

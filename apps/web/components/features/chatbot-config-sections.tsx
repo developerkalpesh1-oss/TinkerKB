@@ -173,7 +173,16 @@ export function ChatbotConfigSections() {
   const disabled = (target: Target) => config.locked || saving[target] || testing[target];
   const providerFamily = config.llm.provider === "responses" ? "openai" : config.llm.provider;
   const changeLlmProvider = (value: ModelProviderId) => {
+    const next = providers.find((provider) => provider.id === value);
     update("llm", "provider", value);
+    if (next?.default_base_url && (!config.llm.base_url || providers.some((provider) => provider.default_base_url === config.llm.base_url))) {
+      update("llm", "base_url", next.default_base_url);
+    }
+    if (next?.default_model && (!config.llm.model || providers.some((provider) =>
+      provider.default_model === config.llm.model || provider.suggested_models?.includes(config.llm.model),
+    ))) {
+      update("llm", "model", next.default_model);
+    }
     if (value === "responses" && !config.llm.responses_endpoint) {
       update("llm", "responses_endpoint", "https://api.openai.com/v1/responses");
     }

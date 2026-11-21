@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Doc, Source } from "@/lib/types";
-import zh from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import { DocumentList } from "./document-list";
 import { OctxExportProvider } from "./octx-export-provider";
 import { useSourceContent } from "./use-source-content";
@@ -93,14 +93,14 @@ describe("document restart confirmation", () => {
 
   async function render(variant: "normal" | "compact" = "normal") {
     await act(async () => root.render(
-      <NextIntlClientProvider locale="zh-CN" timeZone="UTC" messages={zh}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <OctxExportProvider><Controls variant={variant} /></OctxExportProvider>
       </NextIntlClientProvider>,
     ));
   }
 
   async function resume() {
-    await act(async () => container.querySelector<HTMLButtonElement>('button[title="继续抽取"]')!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[title="Resume extraction"]')!.click());
   }
 
   async function clickDialogButton(label: string) {
@@ -113,33 +113,33 @@ describe("document restart confirmation", () => {
   it.each(["normal", "compact"] as const)("cancels without a replacement in the %s list", async (variant) => {
     await render(variant);
     await resume();
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("已发布版本");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("published version");
     expect(replacementBodies).toEqual([]);
-    await clickDialogButton("取消");
+    await clickDialogButton("Cancel");
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(posts).toEqual(["/api/v1/sources/source-1/documents/doc-1/resume"]);
-    expect(container.textContent).toContain("已暂停");
-    expect(container.querySelector<HTMLButtonElement>('button[title="导出此文档为 .octx"]')?.disabled).toBe(false);
+    expect(container.textContent).toContain("Paused");
+    expect(container.querySelector<HTMLButtonElement>('button[title="Export this document as .octx"]')?.disabled).toBe(false);
   });
 
   it("confirms the exact target through the existing source controller", async () => {
     await render();
     await resume();
     expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
-    await clickDialogButton("重新处理整份文档");
+    await clickDialogButton("Process the whole document again");
     expect(replacementBodies).toEqual([{ confirmation_token: "nonce-a" }]);
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
-    expect(container.textContent).toContain("等待处理");
+    expect(container.textContent).toContain("Waiting to process");
   });
 
   it("requires another click when the confirmed target changes", async () => {
     targetChanges = true;
     await render();
     await resume();
-    await clickDialogButton("重新处理整份文档");
+    await clickDialogButton("Process the whole document again");
     expect(replacementBodies).toEqual([{ confirmation_token: "nonce-a" }]);
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("重新确认");
-    await clickDialogButton("重新处理整份文档");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("confirm again");
+    await clickDialogButton("Process the whole document again");
     expect(replacementBodies).toEqual([{ confirmation_token: "nonce-a" }, { confirmation_token: "nonce-b" }]);
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   });

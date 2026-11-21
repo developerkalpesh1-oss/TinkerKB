@@ -20,16 +20,6 @@
     "settings": "Settings",
     "unknown": "Unknown"
   },
-  "Language": {
-    "label": "Interface language",
-    "description": "Controls the language used for navigation, actions, messages, dates, and numbers.",
-    "chinese": "中文",
-    "english": "English",
-    "switchAria": "Switch interface language",
-    "switchToChinese": "Switch to Chinese",
-    "switchToEnglish": "Switch to English",
-    "switching": "Switching language…"
-  },
   "Theme": {
     "switchAria": "Switch theme",
     "switchToLight": "Switch to light theme",
@@ -43,10 +33,10 @@
     "dark": "Dark"
   },
   "Appearance": {
-    "localeSectionTitle": "Language & region",
-    "localeSectionDescription": "Set the interface language and how system time is interpreted.",
+    "timezoneSectionTitle": "Region",
+    "timezoneSectionDescription": "Choose how system time is interpreted across the interface.",
     "timezoneTitle": "System time zone",
-    "timezoneDescription": "Beijing time is the default; daylight saving time follows IANA time-zone rules.",
+    "timezoneDescription": "Defaults to Asia/Shanghai; daylight saving time follows IANA time-zone rules.",
     "timezoneAria": "System time zone",
     "timezoneUpdated": "Time zone updated",
     "timezoneSaveFailed": "Failed to save time zone"
@@ -69,6 +59,9 @@
   },
   "SiteHeader": {
     "modelNotConfigured": "Model not configured",
+    "configureModelBanner": "One quick step: connect a model so Tinker can answer.",
+    "configureModelBannerNamed": "One quick step: connect a model… {model} is selected but has no provider yet.",
+    "configureModelCta": "Configure model →",
     "enterExploreAria": "Enter exploration mode",
     "enterExplore": "Enter exploration mode",
     "exploreMode": "Explore",
@@ -102,7 +95,7 @@
   "Login": {
     "hero": "Explore your knowledge universe",
     "loading": "Checking the sign-in mode…",
-    "statusFailed": "Could not load the sign-in mode. Try again.",
+    "statusFailed": "Could not reach the backend API. Start sag-api, then retry.",
     "retry": "Retry",
     "nameLabel": "Name",
     "namePlaceholder": "What should we call you?",
@@ -209,6 +202,7 @@
     "archived": "Archived",
     "archiveFailed": "Failed to archive conversation",
     "loadMoreFailed": "Failed to load more conversations",
+    "workspace": "Workspace",
     "conversations": "Conversations",
     "newChat": "New conversation",
     "emptyThreads": "No conversations yet. Start a new one.",
@@ -216,6 +210,10 @@
     "archiveThread": "Archive conversation",
     "archive": "Archive",
     "expandMore": "Show more conversations",
+    "expandNav": "Expand workspace navigation",
+    "collapseNav": "Collapse workspace navigation",
+    "expandConversations": "Expand conversations",
+    "collapseConversations": "Collapse conversations",
     "loading": "Loading…",
     "more": "More",
     "collapse": "Collapse"
@@ -668,7 +666,7 @@
     "retrievalRules": "Retrieval rules",
     "retrievalRulesDescription": "Set the retrieval strategy and result count.",
     "retrievalStrategy": "Retrieval strategy",
-    "chinese": "中文",
+    "chinese": "Chinese",
     "english": "English",
     "topK": "Results · {count, number}",
     "topKAria": "Number of results",
@@ -767,7 +765,7 @@
     "parserTitle": "Parser model",
     "parserLoading": "Loading file parser settings.",
     "keyConfigured": "Configured; leave blank to keep unchanged",
-    "generationDescription": "Used for answer generation and information extraction, with OpenAI-compatible, Anthropic, and native Gemini protocols.",
+    "generationDescription": "Used for answer generation and information extraction, with OpenAI-compatible, OpenRouter, Anthropic, and native Gemini protocols.",
     "connectionTitle": "Connection",
     "connectionDescription": "Choose a provider protocol and API format, then configure its endpoint and access key.",
     "provider": "Provider protocol",
@@ -775,16 +773,33 @@
     "apiFormatDescription": "Choose the API format supported by your service.",
     "providerDescription": {
       "openai": "Use Chat Completions or Responses API with OpenAI and compatible services such as Azure, Bedrock, DeepSeek, or private gateways.",
+      "openrouter": "Routes many frontier models through OpenRouter's OpenAI-compatible API with a single key.",
       "anthropic": "Uses the Anthropic Messages protocol with Claude streaming and tool calls.",
       "gemini": "Uses Gemini GenerateContent with streaming and function calling.",
       "responses": "Generate with the Responses API, including streaming and function tools."
     },
     "baseUrlDescription": {
       "openai": "Enter the API root for an OpenAI-compatible Chat Completions endpoint.",
+      "openrouter": "Defaults to OpenRouter's public API root. Override only for a custom OpenRouter-compatible proxy.",
       "anthropic": "Leave blank for Anthropic's official endpoint, or enter a custom proxy URL.",
       "gemini": "Leave blank for Google Gemini's official endpoint, or enter a custom proxy URL.",
       "responses": "Use the full Responses endpoint below."
     },
+    "modelPreset": "Suggested models",
+    "modelPresetDescription": "Pick a catalog model or keep typing a custom OpenRouter model id.",
+    "modelCustom": "Custom model id",
+    "openrouterPickModel": "Browse OpenRouter models…",
+    "openrouterModelsTitle": "OpenRouter models",
+    "openrouterModelsDescription": "Search the live OpenRouter catalog, filter by upstream provider, then select an exact model id.",
+    "openrouterModelDescription": "Browse the live catalog above, or type any OpenRouter model id directly.",
+    "openrouterVendor": "Upstream provider",
+    "openrouterVendorAll": "All providers",
+    "openrouterSearchPlaceholder": "Search by model id or name…",
+    "openrouterRefresh": "Refresh",
+    "openrouterLoading": "Loading OpenRouter models…",
+    "openrouterNoModels": "No models matched this filter.",
+    "openrouterMatched": "{count} shown · {total} total",
+    "openrouterModelsFailed": "Could not load OpenRouter models.",
     "officialEndpoint": "Leave blank to use the official endpoint",
     "providerChangedKeyDescription": "The provider changed. Enter its API key; leaving this blank keeps the previously saved key.",
     "generationParams": "Generation parameters",
@@ -1060,11 +1075,12 @@
     "resizeWindow": "Resize window"
   },
   "ChatPage": {
-    "suggestionSummary": "Summarize the most important knowledge in my library",
-    "suggestionConclusions": "What are the key conclusions in this material?",
-    "suggestionTimeline": "Help me organize the timeline",
-    "emptyHint": "I’m here. Upload material to Knowledge or ask me anything.",
-    "placeholder": "Message {name}; type @ to choose a knowledge source"
+    "suggestionSummary": "Summarize my library",
+    "suggestionConclusions": "Find the key conclusions",
+    "suggestionTimeline": "Organize the timeline",
+    "emptyTitle": "Meet {name}",
+    "emptyHint": "Your Knowledge Agent. Upload documents, or ask me anything.",
+    "placeholder": "Message {name}, or type @ to choose a knowledge source"
   },
   "Conversation": {
     "copyFailed": "Copy failed",
@@ -1115,6 +1131,8 @@
     "windowUsageDescription": "Percentage of the model context window used by this conversation",
     "stop": "Stop",
     "send": "Send",
+    "enterToSend": "Enter to send",
+    "tryIt": "Try it →",
     "allowToolTitle": "Allow this tool to run?",
     "tool": "Tool",
     "toolRequestsExecution": "{tool} requests permission to run",

@@ -5,7 +5,7 @@ const valid = {
   mode: 'embedded' as const,
   pythonCommand: 'python3',
   envFile: '/config/sag.env',
-  namespaces: [{ id: 'product-docs', label: '产品文档' }],
+  namespaces: [{ id: 'product-docs', label: 'Product docs' }],
 }
 
 describe('resolveConfig', () => {
@@ -55,12 +55,12 @@ describe('resolveConfig', () => {
       mode: 'embedded',
       pythonCommand: 'python3',
       envFile: '/sag.env',
-      namespaces: [{ id: 'docs', label: '文档' }],
+      namespaces: [{ id: 'docs', label: 'Docs' }],
     })).toMatchObject({ mode: 'embedded', pythonCommand: 'python3' })
     expect(() => resolveConfig({
       mode: 'embedded',
       envFile: '/sag.env',
-      namespaces: [{ id: 'docs', label: '文档' }],
+      namespaces: [{ id: 'docs', label: 'Docs' }],
     } as any)).toThrow(/pythonCommand/)
   })
 

@@ -16,21 +16,21 @@ export function describeUpdaterError(error: unknown): UpdaterErrorPresentation {
   if (signatureMismatch) {
     return {
       kind: "signature-mismatch",
-      title: "无法自动更新",
-      message: "当前安装的 SAG 无法验证正式更新包的签名。",
+      title: "Cannot auto-update",
+      message: "This SAG install cannot verify the signature on the official update package.",
       detail:
-        "这通常发生在从本地测试版升级到正式签名版时。"
-        + "请从官方发布页下载最新版并覆盖安装一次；现有数据不会被删除，"
-        + "之后即可继续使用自动更新。",
-      actionLabel: "打开官方下载页",
+        "This often happens when moving from a local test build to a signed release."
+        + "Download the latest version from the official releases page and reinstall once; your data is kept,"
+        + "then auto-update will work again.",
+      actionLabel: "Open official downloads",
       actionUrl: OFFICIAL_RELEASE_URL,
     };
   }
 
   return {
     kind: "generic",
-    title: "更新失败",
-    message: "SAG 未能完成自动更新。",
-    detail: errorMessage || "未知错误，请导出诊断日志后重试。",
+    title: "Update failed",
+    message: "SAG could not complete the automatic update.",
+    detail: errorMessage || "Unknown error. Export diagnostic logs and try again.",
   };
 }

@@ -83,7 +83,7 @@ class DocumentOut(BaseModel):
         if not any(marker in normalized for marker in sql_markers):
             return value
         if info.data.get("status") == DocumentStatus.DELETE_FAILED:
-            return "文档删除失败，请重试；若仍失败，请查看服务日志。"
+            return "Document deletion failed. Please retry; if it still fails, check the service logs."
         if "foreign key constraint failed" in normalized:
-            return "信息源初始化未完成，文档尚未入库，请重试。"
-        return "文档入库失败，请重试；若仍失败，请查看服务日志。"
+            return "Source initialization is incomplete; the document is not ingested yet. Please retry."
+        return "Document ingestion failed. Please retry; if it still fails, check the service logs."

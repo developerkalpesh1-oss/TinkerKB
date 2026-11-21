@@ -3,7 +3,7 @@ import json
 import sys
 
 EVIDENCE_REF = "eyJjIjoiY2h1bmstMSIsIm4iOiJwcm9kdWN0LWRvY3MiLCJzIjoibWFudWFsIiwidiI6MX0"
-CONTENT = "DW-2412P30 单文件上传上限为 100 MiB。"
+CONTENT = "DW-2412P30 single-file upload limit is 100 MiB."
 
 
 async def main():
@@ -39,7 +39,7 @@ async def main():
                         "evidenceRef": EVIDENCE_REF,
                         "namespaceId": "product-docs",
                         "sourceId": "manual",
-                        "title": "上传说明",
+                        "title": "Upload guide",
                         "excerpt": CONTENT,
                         "score": 0.98,
                     }],
@@ -48,7 +48,7 @@ async def main():
                 offset = request["params"]["offset"]
                 maximum = request["params"]["maxChars"]
                 page = CONTENT[offset:offset + maximum]
-                result = {"title": "上传说明", "content": page, "offset": offset, "totalChars": len(CONTENT)}
+                result = {"title": "Upload guide", "content": page, "offset": offset, "totalChars": len(CONTENT)}
                 if offset + len(page) < len(CONTENT):
                     result["nextOffset"] = offset + len(page)
                 await respond(request_id, result)

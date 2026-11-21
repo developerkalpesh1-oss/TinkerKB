@@ -16,7 +16,7 @@ import type { SagConnectionDescriptor } from '../src/connection/types.js'
 
 const descriptor: SagConnectionDescriptor = {
   schemaVersion: 1,
-  name: '本地 SAG',
+  name: 'Local SAG',
   apiUrl: 'http://127.0.0.1:9000/api/v1',
   mcpUrl: 'http://127.0.0.1:9000/mcp',
   accessToken: 'never-print-this-token',
@@ -90,7 +90,7 @@ describe('dsh-sag CLI', () => {
     expect(runtime.discovery.discover).toHaveBeenCalledOnce()
     expect(runtime.store.save).toHaveBeenCalledWith(descriptor)
     expect(runtime.store.save).toHaveBeenCalledOnce()
-    expect(captured.stdout.join('')).toContain('SAG 已连接')
+    expect(captured.stdout.join('')).toContain('SAG is connected')
     expect(captured.stdout.join('')).not.toContain(descriptor.accessToken)
     expect(runtime.dispose).toHaveBeenCalledOnce()
   })
@@ -106,7 +106,7 @@ describe('dsh-sag CLI', () => {
 
     expect(runtime.store.save).toHaveBeenCalledWith(descriptor)
     expect(runtime.store.save).toHaveBeenCalledOnce()
-    expect(captured.stdout.join('')).toContain('SAG 已连接')
+    expect(captured.stdout.join('')).toContain('SAG is connected')
   })
 
   it('rejects URL credentials from an imported descriptor without printing them', async () => {
@@ -132,7 +132,7 @@ describe('dsh-sag CLI', () => {
       paths: [],
       urls: ['http://127.0.0.1:9000'],
     })
-    expect(captured.stdout.join('')).toContain('SAG 已连接')
+    expect(captured.stdout.join('')).toContain('SAG is connected')
   })
 
   it('reports doctor capability details without changing the stored connection', async () => {
@@ -141,7 +141,7 @@ describe('dsh-sag CLI', () => {
 
     await expect(runCli(['doctor'], captured.io, deps)).resolves.toBe(0)
 
-    expect(captured.stdout.join('')).toContain('文件上传')
+    expect(captured.stdout.join('')).toContain('File upload')
     expect(runtime.store.save).not.toHaveBeenCalled()
   })
 
@@ -152,7 +152,7 @@ describe('dsh-sag CLI', () => {
     await expect(runCli(['doctor'], captured.io, deps)).resolves.toBe(1)
 
     expect(captured.stderr.join('')).toContain('dsh plugin --profile web exec dsh-sag setup')
-    expect(captured.stderr.join('')).not.toContain('使用 dsh-sag setup')
+    expect(captured.stderr.join('')).not.toContain('use dsh-sag setup')
   })
 
   it('keeps actionable string diagnostics while redacting connector tokens', async () => {
@@ -180,7 +180,7 @@ describe('dsh-sag CLI', () => {
 
     await expect(runCli(['setup', '--token', descriptor.accessToken], captured.io, deps)).resolves.toBe(2)
 
-    expect(captured.stderr.join('')).toContain('用法')
+    expect(captured.stderr.join('')).toContain('Usage')
     expect(captured.stderr.join('')).not.toContain(descriptor.accessToken)
   })
 
@@ -195,7 +195,7 @@ describe('dsh-sag CLI', () => {
       await vi.advanceTimersByTimeAsync(25)
       await expect(running).resolves.toBe(1)
       expect(runtime.dispose).toHaveBeenCalledOnce()
-      expect(captured.stderr.join('')).toContain('连接 SAG 失败')
+      expect(captured.stderr.join('')).toContain('Failed to connect to SAG')
     } finally {
       vi.useRealTimers()
     }
@@ -206,7 +206,7 @@ describe('dsh-sag CLI', () => {
     runtime.dispose.mockRejectedValue(new Error(`cleanup Bearer ${descriptor.accessToken} at https://u:${descriptor.accessToken}@sag.test/`))
     const captured = output()
     await expect(runCli(['doctor'], captured.io, deps)).resolves.toBe(1)
-    expect(captured.stderr.join('')).toContain('清理 dsh-sag 运行环境失败')
+    expect(captured.stderr.join('')).toContain('Failed to clean up the dsh-sag runtime')
     expect(captured.stderr.join('')).not.toContain(descriptor.accessToken)
   })
 
@@ -225,7 +225,7 @@ describe('dsh-sag CLI', () => {
     })
     const captured = output()
     await expect(runCli(['setup'], captured.io, deps)).resolves.toBe(1)
-    expect(captured.stderr.join('')).toContain('清理 dsh-sag 运行环境失败')
+    expect(captured.stderr.join('')).toContain('Failed to clean up the dsh-sag runtime')
     expect(captured.stderr.join('')).not.toContain(newDescriptor.accessToken)
   })
 
@@ -235,8 +235,8 @@ describe('dsh-sag CLI', () => {
     runtime.dispose.mockRejectedValue(new Error(`dispose ${descriptor.accessToken}`))
     const captured = output()
     await expect(runCli(['doctor'], captured.io, deps)).resolves.toBe(1)
-    expect(captured.stderr.join('')).toContain('SAG 检查失败')
-    expect(captured.stderr.join('')).toContain('清理 dsh-sag 运行环境失败')
+    expect(captured.stderr.join('')).toContain('SAG check failed')
+    expect(captured.stderr.join('')).toContain('Failed to clean up the dsh-sag runtime')
     expect(captured.stderr.join('')).not.toContain(descriptor.accessToken)
   })
 })

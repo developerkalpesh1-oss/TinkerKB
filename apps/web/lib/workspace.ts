@@ -3,17 +3,27 @@ export type WorkspaceSection = "search" | "answer" | "knowledge";
 export interface WorkspaceSectionDefinition {
   id: WorkspaceSection;
   href: string;
-  shortcut?: string;
+  /** Key letter only; UI prefixes with Ctrl/Cmd based on platform. */
+  shortcutKey?: string;
 }
 
 /**
- * 工作台能力的单一入口配置。normal 与 mini 只改变呈现方式，不再各自维护菜单。
+ * Single source of truth for workspace sections. Normal and mini layouts differ only in presentation.
  */
 export const WORKSPACE_SECTIONS: readonly WorkspaceSectionDefinition[] = [
-  { id: "search", href: "/search", shortcut: "⌘K" },
-  { id: "answer", href: "/chat", shortcut: "⌘J" },
+  { id: "search", href: "/search", shortcutKey: "K" },
+  { id: "answer", href: "/chat", shortcutKey: "J" },
   { id: "knowledge", href: "/knowledge" },
 ];
+
+/** English keyboard shortcut label (Ctrl on Windows/Linux, Cmd on macOS). */
+export function workspaceShortcutLabel(key: string, platform?: string | null): string {
+  const isMac =
+    typeof platform === "string"
+      ? /mac|iphone|ipad|darwin/i.test(platform)
+      : typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || "");
+  return isMac ? `Cmd+${key}` : `Ctrl+${key}`;
+}
 
 export function isWorkspaceSection(value: unknown): value is WorkspaceSection {
   return value === "search" || value === "answer" || value === "knowledge";

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, Check, Copy, FileUp, Globe2, ImagePlus, Library, Plus, RotateCcw, Square, Trash2, X } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarRange, Check, Copy, FileUp, Globe2, ImagePlus, Library, ListOrdered, Plus, RotateCcw, Send, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -15,7 +15,7 @@ import {
   isComposerCompositionKeyEvent,
   shouldSubmitAfterEnter,
 } from "@/lib/composer-keyboard";
-import type { Citation, MessageSourceScope, Source } from "@/lib/types";
+import type { Citation, MessageSourceScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/clipboard";
 import { useApp } from "@/components/features/app-shell";
@@ -25,6 +25,7 @@ import {
   useConversationSession,
 } from "@/components/features/chat/conversation-provider";
 import { useDetailPanel } from "@/components/features/detail-panel";
+import { useKnowledgeWorkspace } from "@/components/features/knowledge-provider";
 import type {
   AgentActivityMatch,
   AgentActivityStep,
@@ -147,16 +148,16 @@ export interface ConversationPanelProps {
   heroNode: React.ReactNode;
   emptyTitle: string;
   emptyHint: string;
-  /** 空态建议提问：点击即发送 */
+  /** Empty-state suggested prompts; clicking sends immediately. */
   suggestions?: string[];
   placeholder?: string;
-  /** 面板可交互时激活会话与焦点；隐藏但保留挂载时设为 false。 */
+  /** When interactive, activate the session and focus; set false when hidden but still mounted. */
   active?: boolean;
-  /** 紧凑入口可隐藏提示词预览，避免在小面板上叠加弹框。 */
+  /** Compact entry can hide the prompt preview to avoid stacked popovers on small panels. */
   showPromptPreview?: boolean;
-  /** 消息区顶部的入口级内容，例如迷你面板的历史会话选择器。 */
+  /** Entry-level content above the message list, e.g. the mini panel history picker. */
   beforeMessages?: React.ReactNode;
-  /** 来自图谱等外部入口的显式草稿；相同 id 只应用一次。 */
+  /** Explicit draft from external entry points (graph, etc.); each id is applied once. */
   draftPrompt?: { id: number; text: string } | null;
   onCitationClick?: (citation: Citation, message: ConversationMessage) => void;
   onToolMatchClick?: (
@@ -167,8 +168,8 @@ export interface ConversationPanelProps {
 }
 
 /**
- * 完整、自适应的对话面板。主工作台和迷你入口只提供外层容器，
- * 历史、流式过程、工具、引用、附件、@ 范围和输入器统一由这里管理。
+ * Full adaptive conversation panel. Main and mini shells only provide the outer frame;
+ * history, streaming, tools, citations, attachments, @ scope, and composer live here.
  */
 export function ConversationPanel({
   sessionId,
@@ -204,7 +205,12 @@ export function ConversationPanel({
   } =
     useConversationComposer(sessionId);
   const imagesRef = React.useRef(images);
-  const [sources, setSources] = React.useState<Source[]>([]);
+  const { sources: workspaceSources, ensureLoaded: ensureSourcesLoaded, addSource } =
+    useKnowledgeWorkspace();
+  const sources = React.useMemo(
+    () => (workspaceSources ?? []).filter((source) => !isSourceDeleting(source)),
+    [workspaceSources],
+  );
   const [mentionOpen, setMentionOpen] = React.useState(false);
   const [mentionIdx, setMentionIdx] = React.useState(0);
   const [uploading, setUploading] = React.useState(false);
@@ -447,10 +453,10 @@ export function ConversationPanel({
   }, [messages, streaming]);
 
   React.useEffect(() => {
-    api.listSources().then((sources) => setSources(sources.filter((source) => !isSourceDeleting(source)))).catch(() => {});
-  }, []);
+    void ensureSourcesLoaded();
+  }, [ensureSourcesLoaded]);
 
-  // 上下文用量估算：CJK ≈1 token/字，其余 ≈1 token/4 字符（无 tokenizer 的专业近似）
+  // Context usage estimate: CJK ≈1 token/char, other scripts ≈1 token/4 chars (practical without a tokenizer)
   const ctxTokens = React.useMemo(() => {
     const est = (t: string) => {
       let cjk = 0;
@@ -474,14 +480,22 @@ export function ConversationPanel({
     const f = files?.[0];
     if (!f) return;
     try {
-      const knownNames = new Set(["对话上传", "Chat uploads", t("chatUploads")]);
+      // Legacy workspaces may still have the pre-English default source name (U+5BF9…4F20).
+      const legacyChatUploadsSourceName = String.fromCharCode(
+        0x5bf9, 0x8bdd, 0x4e0a, 0x4f20,
+      );
+      const knownNames = new Set([
+        "Chat uploads",
+        t("chatUploads"),
+        legacyChatUploadsSourceName,
+      ]);
       let src = sources.find((source) => knownNames.has(source.name));
       if (!src) {
         src = await api.createSource({
           name: t("chatUploads"),
           description: t("chatUploadsDescription"),
         });
-        setSources((p) => [...p, src!]);
+        addSource(src);
       }
       await api.uploadDocument(src.id, f);
       setScoped((p) => (p.some((x) => x.id === src!.id) ? p : [...p, { id: src!.id, name: src!.name }]));
@@ -549,7 +563,7 @@ export function ConversationPanel({
         webEnabled,
       });
 
-      // send 在首次 await 前就登记 run；未登记表示被全局并发边界拒绝，保留草稿。
+      // send registers the run before its first await; no run means the global concurrency guard rejected it — keep the draft.
       if (!runtime.getSessionSnapshot(sessionId).run) {
         await request;
         return;
@@ -653,7 +667,7 @@ export function ConversationPanel({
           },
         )
       ) {
-        // 保留输入法的默认确认行为，同时阻止事件冒泡到 React 的发送处理。
+        // Preserve IME default commit behavior and stop the event from bubbling into React send handling.
         event.stopPropagation();
       }
     };
@@ -684,7 +698,7 @@ export function ConversationPanel({
         }}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-4 sm:px-5">
           {beforeMessages}
           {session.history.hasMore && (
             <div className="flex justify-center">
@@ -710,43 +724,104 @@ export function ConversationPanel({
             renderUserAttachments={renderTranscriptAttachments}
             renderAssistantFooter={renderTranscriptFooter}
             empty={
-              <div className="flex flex-col items-center gap-2 py-16 text-center">
-                {heroNode}
-                <div className="font-display text-xl text-foreground">{emptyTitle}</div>
-                <p className="max-w-sm text-sm text-muted-foreground">{emptyHint}</p>
+              <div className="mx-auto flex w-full max-w-[920px] flex-col gap-7 py-6 sm:py-8">
+                <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="max-w-xl space-y-2 text-left">
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="font-display text-[2rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2.35rem]">
+                        {(() => {
+                          const match = emptyTitle.match(/^(Meet\s+)(.+)$/i);
+                          if (!match) return emptyTitle;
+                          return (
+                            <>
+                              {match[1]}
+                              <span className="text-[hsl(var(--tk-violet-deep))]">
+                                {match[2]}
+                              </span>
+                            </>
+                          );
+                        })()}
+                      </h2>
+                      <Sparkles className="size-5 shrink-0 text-[hsl(var(--tk-violet))]" aria-hidden />
+                    </div>
+                    <p className="max-w-md text-[15px] leading-relaxed text-muted-foreground sm:text-base">
+                      {emptyHint}
+                    </p>
+                  </div>
+                  <div className="mx-auto sm:mx-0">{heroNode}</div>
+                </div>
                 {suggestions && suggestions.length > 0 && (
-                  <div className="mt-3 flex max-w-md flex-wrap justify-center gap-2">
-                    {suggestions.map((question) => (
-                      <button
-                        key={question}
-                        type="button"
-                        onClick={() => send(question)}
-                        className="rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-soft outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {question}
-                      </button>
-                    ))}
+                  <div className="grid w-full gap-3.5 sm:grid-cols-3">
+                    {suggestions.map((question, index) => {
+                      const tones = [
+                        {
+                          card: "border-violet-100 bg-[#F4F0FF] dark:border-violet-500/25 dark:bg-[hsl(259_30%_16%)]",
+                          iconBg: "bg-white text-[hsl(var(--tk-violet))] shadow-soft dark:bg-white/10",
+                          btn: "bg-[hsl(var(--tk-violet))] text-white",
+                        },
+                        {
+                          card: "border-sky-100 bg-[#EEF6FF] dark:border-sky-500/25 dark:bg-[hsl(214_40%_16%)]",
+                          iconBg: "bg-white text-sky-500 shadow-soft dark:bg-white/10",
+                          btn: "bg-sky-500 text-white",
+                        },
+                        {
+                          card: "border-emerald-100 bg-[#EEFBF4] dark:border-emerald-500/25 dark:bg-[hsl(158_30%_14%)]",
+                          iconBg: "bg-white text-emerald-500 shadow-soft dark:bg-white/10",
+                          btn: "bg-emerald-500 text-white",
+                        },
+                      ] as const;
+                      const tone = tones[index % 3];
+                      const Icon =
+                        index % 3 === 0 ? BookOpen : index % 3 === 1 ? ListOrdered : CalendarRange;
+                      return (
+                        <button
+                          key={question}
+                          type="button"
+                          onClick={() => send(question)}
+                          className={cn(
+                            "group flex min-h-[124px] flex-col items-start gap-3 rounded-[1.15rem] border p-4 text-left shadow-soft outline-none transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-lift focus-visible:ring-2 focus-visible:ring-ring",
+                            tone.card,
+                          )}
+                        >
+                          <span className={cn("grid size-9 place-items-center rounded-[0.7rem]", tone.iconBg)}>
+                            <Icon className="size-4" aria-hidden />
+                          </span>
+                          <span className="flex-1 text-sm font-semibold leading-snug tracking-normal text-foreground">
+                            {question}
+                          </span>
+                          <span
+                            className={cn(
+                              "mt-auto grid size-7 place-items-center rounded-full transition-transform group-hover:translate-x-0.5",
+                              tone.btn,
+                            )}
+                            aria-hidden
+                          >
+                            <ArrowRight className="size-3.5" />
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
             }
           />
-          <div ref={bottomRef} aria-hidden className="h-8 shrink-0 sm:h-10" />
+          <div ref={bottomRef} aria-hidden className="h-4 shrink-0 sm:h-6" />
         </div>
       </div>
 
-      <div className="shrink-0 border-t bg-background/95 px-3 py-3 sm:px-4">
-        <div className="mx-auto max-w-3xl">
-          <div className="relative flex flex-col gap-1.5 rounded-2xl border bg-card px-3 py-2 shadow-soft transition-[border-color,box-shadow] focus-within:border-foreground/20 focus-within:shadow-lift">
+      <div className="shrink-0 px-3 py-2 sm:px-4 sm:py-3">
+        <div className="mx-auto max-w-[880px]">
+          <div className="relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-lift transition-[box-shadow] focus-within:shadow-[0_12px_40px_-14px_rgb(88_26_225_/_0.32)]">
           {images.length > 0 && (
-            <div className="flex flex-wrap gap-2 px-1">
+            <div className="flex flex-wrap gap-2 border-b border-border/60 px-3.5 pt-3">
               {images.map((img) => (
                 <div key={img.url} className="group/thumb relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={img.url}
                     alt={img.file.name}
-                    className="size-14 rounded-md border object-cover"
+                    className="size-14 rounded-xl border object-cover"
                   />
                   <button
                     type="button"
@@ -763,7 +838,7 @@ export function ConversationPanel({
           {mentionOpen && (
             <div
               ref={mentionListRef}
-              className="absolute bottom-full left-3 z-20 mb-2 max-h-56 w-72 overflow-y-auto rounded-lg border bg-card p-1 shadow-lift"
+              className="absolute bottom-full left-3 z-20 mb-2 max-h-56 w-72 overflow-y-auto rounded-2xl border border-border/80 bg-card p-1.5 shadow-lift"
             >
               <p className="px-2 py-1 text-[11px] text-muted-foreground">
                 {t("knowledgeScope", {
@@ -815,11 +890,12 @@ export function ConversationPanel({
               e.target.value = "";
             }}
           />
-          <div className="flex flex-wrap items-center gap-1 px-0.5">
+          <div className="flex flex-wrap items-center gap-2 px-3.5 pb-1 pt-3.5 sm:px-4">
+            <Sparkles className="size-4 shrink-0 text-[hsl(var(--tk-violet))]" aria-hidden />
             {scoped.map((sc) => (
               <span
                 key={sc.id}
-                className="inline-flex h-6 max-w-[min(100%,12rem)] items-center gap-1 rounded-md bg-primary/10 px-1.5 text-xs font-medium leading-6 text-primary"
+                className="inline-flex h-7 max-w-[min(100%,12rem)] items-center gap-1 rounded-full border border-primary/20 bg-secondary px-2 text-xs font-medium leading-6 text-secondary-foreground"
               >
                 <Library className="size-3 shrink-0" />
                 <span className="truncate">{sc.name}</span>
@@ -827,7 +903,7 @@ export function ConversationPanel({
                   type="button"
                   aria-label={t("removeSource", { name: sc.name })}
                   onClick={() => setScoped((p) => p.filter((x) => x.id !== sc.id))}
-                  className="rounded-sm text-primary/70 hover:bg-primary/15 hover:text-primary"
+                  className="rounded-full p-0.5 text-secondary-foreground/70 hover:bg-primary/10 hover:text-secondary-foreground"
                 >
                   <X className="size-2.5" />
                 </button>
@@ -883,26 +959,26 @@ export function ConversationPanel({
               rows={1}
               maxLength={4000}
               placeholder={scoped.length ? t("continueTyping") : resolvedPlaceholder}
-              className="max-h-28 min-h-6 min-w-[12ch] flex-1 resize-none overflow-y-auto bg-transparent py-0 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground"
+              className="max-h-28 min-h-6 min-w-[12ch] flex-1 resize-none overflow-y-auto bg-transparent py-1 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground sm:text-[15px]"
             />
           </div>
 
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2.5 pb-2.5 pt-1 sm:px-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
                     disabled={streaming || submitting}
                     aria-label={t("add")}
                     title={t("add")}
-                    className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+                    className="size-8 rounded-xl"
                   >
-                    <Plus className="size-4" />
+                    <Plus className="size-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start">
+                <DropdownMenuContent side="top" align="start" className="rounded-xl">
                   <DropdownMenuItem
                     disabled={images.length >= MAX_IMAGES}
                     onClick={() => fileRef.current?.click()}
@@ -928,10 +1004,10 @@ export function ConversationPanel({
                       disabled={streaming || submitting}
                       onClick={() => setWebEnabled((enabled) => !enabled)}
                       className={cn(
-                        "inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
                         webEnabled
-                          ? "bg-sky-50 text-sky-600 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60"
-                          : "bg-transparent text-muted-foreground/75 hover:bg-muted/70 hover:text-foreground",
+                          ? "border-primary/25 bg-secondary text-secondary-foreground"
+                          : "border-border bg-card text-muted-foreground hover:text-foreground",
                       )}
                     >
                       <Globe2 className="size-3.5" aria-hidden />
@@ -947,8 +1023,22 @@ export function ConversationPanel({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="min-w-0 max-w-[42vw] truncate px-1 text-xs text-muted-foreground sm:max-w-56">
-                    {capabilities?.llm_model ?? t("unconfiguredModel")}
+                  <span
+                    className={cn(
+                      "inline-flex h-8 max-w-[42vw] items-center gap-1.5 truncate rounded-full border border-primary/20 bg-secondary px-2.5 text-xs font-medium text-secondary-foreground sm:max-w-56",
+                      !capabilities?.llm_configured && "border-destructive/30 bg-destructive/10 text-destructive",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "size-2 shrink-0 rounded-full",
+                        capabilities?.llm_configured ? "bg-[hsl(var(--tk-mint))]" : "bg-destructive",
+                      )}
+                      aria-hidden
+                    />
+                    <span className="truncate">
+                      {capabilities?.llm_model ?? t("unconfiguredModel")}
+                    </span>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="max-w-72">
@@ -972,7 +1062,7 @@ export function ConversationPanel({
                 </TooltipTrigger>
                 <TooltipContent
                   side="top"
-                  className="w-64 rounded-lg border bg-card p-3 text-card-foreground shadow-lift"
+                  className="w-64 rounded-xl border bg-card p-3 text-card-foreground shadow-lift"
                 >
                   <div className="space-y-2">
                     <div>
@@ -998,28 +1088,34 @@ export function ConversationPanel({
               </Tooltip>
             </div>
 
-            {streaming ? (
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={stop}
-                disabled={stopping}
-                title={t("stop")}
-                className="size-8 rounded-full"
-              >
-                {stopping ? <Spinner className="size-4" /> : <Square className="size-4" />}
-              </Button>
-            ) : (
-              <Button
-                size="icon"
-                onClick={() => send()}
-                disabled={submitting || (!input.trim() && images.length === 0)}
-                title={t("send")}
-                className="size-8 rounded-full shadow-none disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
-              >
-                {submitting ? <Spinner className="size-4" /> : <ArrowUp className="size-4" />}
-              </Button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {streaming ? (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={stop}
+                  disabled={stopping}
+                  title={t("stop")}
+                  className="size-9 rounded-full"
+                >
+                  {stopping ? <Spinner className="size-3.5" /> : <Square className="size-3.5" />}
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => send()}
+                  disabled={submitting || (!input.trim() && images.length === 0)}
+                  title={t("send")}
+                  className="h-9 gap-1.5 rounded-full bg-tk-gradient px-4 text-white shadow-soft disabled:bg-none disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
+                >
+                  {submitting ? (
+                    <Spinner className="size-3.5" />
+                  ) : (
+                    <Send className="size-3.5" />
+                  )}
+                  <span className="text-sm font-semibold">{t("send")}</span>
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>

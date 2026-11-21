@@ -20,6 +20,7 @@ test("ordinary Web and older Desktop builds retain their configured address", ()
 test("LAN Web keeps the existing same-host API fallback", () => {
   vi.stubGlobal("window", { location: { protocol: "http:", hostname: "192.168.1.9" } });
   expect(resolveApiBase("http://localhost:8000")).toBe("http://192.168.1.9:8000");
+  expect(resolveApiBase("http://localhost:8001")).toBe("http://192.168.1.9:8001");
   expect(resolveApiBase("https://api.example/prefix")).toBe("https://api.example/prefix");
 });
 

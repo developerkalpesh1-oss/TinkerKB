@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>SAG · NAS 连接</title>
+  <title>SAG · NAS connections</title>
   <style>
     /* Match the neutral tokens and control sizing used by the SAG settings UI. */
     :root {
@@ -88,26 +88,26 @@
 </head>
 <body>
   <header>
-    <div><h1>NAS 连接</h1><p>连接远程知识库，或继续使用本机知识库。</p></div>
-    <button id="add" class="primary" type="button">添加连接</button>
+    <div><h1>NAS connections</h1><p>Connect to a remote knowledge base, or keep using this computer.</p></div>
+    <button id="add" class="primary" type="button">Add connection</button>
   </header>
   <div id="message" role="status" aria-live="polite"></div>
   <main>
-    <div id="connections" aria-label="知识库连接"></div>
+    <div id="connections" aria-label="Knowledge base connections"></div>
     <section id="editor" aria-labelledby="form-title" hidden>
-      <h2 id="form-title">添加连接</h2>
-      <p>填写 NAS 中 SAG 的工作台地址。</p>
+      <h2 id="form-title">Add connection</h2>
+      <p>Enter the SAG workspace URL on your NAS.</p>
       <form id="connection-form">
         <input id="profile-id" type="hidden">
-        <label for="web-url">工作台地址</label>
+        <label for="web-url">Workspace URL</label>
         <input id="web-url" type="url" required maxlength="2000" placeholder="http://nas-address:5666/app/sag" aria-describedby="url-help">
-        <p id="url-help" class="help">复制浏览器中的 SAG 地址，保留 /app/sag 前缀。</p>
+        <p id="url-help" class="help">Copy the SAG address from your browser, including the /app/sag prefix.</p>
         <details id="advanced" class="advanced">
-          <summary>高级设置</summary>
-          <div class="field"><label for="name">连接名称（可选）</label><input id="name" maxlength="120" placeholder="默认使用服务器地址"></div>
-          <div class="field"><label for="deployment">服务器类型</label><select id="deployment"><option value="fnos">fnOS SAG</option><option value="standard">标准 SAG Web / Docker</option></select></div>
+          <summary>Advanced</summary>
+          <div class="field"><label for="name">Connection name (optional)</label><input id="name" maxlength="120" placeholder="Defaults to the server hostname"></div>
+          <div class="field"><label for="deployment">Server type</label><select id="deployment"><option value="fnos">fnOS SAG</option><option value="standard">Standard SAG Web / Docker</option></select></div>
         </details>
-        <div class="form-actions"><button id="cancel" type="button">取消</button><button class="primary" type="submit">保存连接</button></div>
+        <div class="form-actions"><button id="cancel" type="button">Cancel</button><button class="primary" type="submit">Save connection</button></div>
       </form>
     </section>
   </main>

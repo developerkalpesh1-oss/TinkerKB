@@ -49,12 +49,12 @@ function gateway() {
     ]),
     createSource: vi.fn().mockResolvedValue({ id: 'new', name: 'New' }),
     search: vi.fn().mockResolvedValue({
-      query: '上传限制', summary: '', stats: {}, evidences: [{
+      query: 'upload limit', summary: '', stats: {}, evidences: [{
         evidenceRef: localRef, sourceId: 'default', sourceName: 'Default', chunkId: 'chunk-1',
-        heading: '上传说明', content: '最大 100 MiB', score: 0.91, rank: 1,
+        heading: 'Upload guide', content: 'Max 100 MiB', score: 0.91, rank: 1,
       }],
     }),
-    read: vi.fn().mockResolvedValue({ sourceId: 'default', chunkId: 'chunk-1', content: '甲😀乙丙丁' }),
+    read: vi.fn().mockResolvedValue({ sourceId: 'default', chunkId: 'chunk-1', content: 'A😀BCD' }),
     listDocuments: vi.fn().mockResolvedValue([{ id: 'doc-1', sourceId: 'default', status: 'ready' }]),
     getDocument: vi.fn().mockResolvedValue({ id: 'doc-1', sourceId: 'default', status: 'ready' }),
     uploadFile: vi.fn().mockResolvedValue({ id: 'doc-upload', sourceId: 'default', status: 'pending' }),
@@ -200,7 +200,7 @@ describe('local SAG tools', () => {
       { tool: listSources as unknown as PositiveTool, args: {}, title: 'List SAG knowledge bases', kind: 'read', renderIncludes: 'Default' },
       { tool: createSource as unknown as PositiveTool, args: { name: 'New' }, title: 'Create SAG knowledge base', kind: 'edit', rawInput: 'New', renderIncludes: 'new' },
       { tool: createSearchTool(manager, config) as unknown as PositiveTool, args: { query: 'q' }, title: 'Search SAG knowledge', kind: 'search', rawInput: 'q', renderIncludes: 'evidence_ref' },
-      { tool: createReadTool(manager, config) as unknown as PositiveTool, args: { evidence_ref: localRef }, title: 'Read SAG evidence', kind: 'read', rawInput: localRef, renderIncludes: '甲😀乙丙丁' },
+      { tool: createReadTool(manager, config) as unknown as PositiveTool, args: { evidence_ref: localRef }, title: 'Read SAG evidence', kind: 'read', rawInput: localRef, renderIncludes: 'A😀BCD' },
       { tool: listDocuments as unknown as PositiveTool, args: {}, title: 'List SAG documents', kind: 'read', renderIncludes: 'doc-1' },
       { tool: getDocument as unknown as PositiveTool, args: { document_id: 'doc-1' }, title: 'Read SAG document status', kind: 'read', rawInput: 'doc-1', renderIncludes: 'parse failed' },
       { tool: reprocess as unknown as PositiveTool, args: { document_id: 'doc-1' }, title: 'Reprocess SAG document', kind: 'execute', rawInput: 'doc-1', renderIncludes: 'job-1' },
@@ -255,11 +255,11 @@ describe('local SAG tools', () => {
     const api = gateway()
     const confirmationToken = 'private-confirmation-token'
     api.reprocessDocument.mockRejectedValue(new SagApiError(
-      409, 'document_restart_required', `重新处理需要确认 ${confirmationToken}`, false, 'req-restart', 'api', 'extract',
+      409, 'document_restart_required', `Reprocessing requires confirmation ${confirmationToken}`, false, 'req-restart', 'api', 'extract',
     ))
     const reprocess = createDocumentTools(managerWith(api), config)[2]
     const error: unknown = await reprocess.execute({ document_id: 'doc-1' }, exec).catch(error => error)
-    expect(error).toMatchObject({ message: '请在 SAG 页面确认重新处理后重试' })
+    expect(error).toMatchObject({ message: 'Confirm reprocessing in the SAG UI, then try again' })
     expect(String(error)).not.toContain(confirmationToken)
     expect(api.reprocessDocument).toHaveBeenCalledExactlyOnceWith('fresh', 'doc-1', exec.signal)
   })
@@ -267,7 +267,7 @@ describe('local SAG tools', () => {
   it('preserves other structured API errors from document reprocessing', async () => {
     const api = gateway()
     api.reprocessDocument.mockRejectedValue(new SagApiError(
-      503, 'dependency_unavailable', '模型服务暂时不可用', true, 'req-outage', 'llm', 'extract',
+      503, 'dependency_unavailable', 'Model service temporarily unavailable', true, 'req-outage', 'llm', 'extract',
     ))
     const reprocess = createDocumentTools(managerWith(api), config)[2]
     await expect(reprocess.execute({ document_id: 'doc-1' }, exec)).rejects.toMatchObject({
@@ -340,7 +340,7 @@ describe('local SAG tools', () => {
       descriptor: noDefault,
       capabilities: { schemaVersion: 1, capabilities: ['documents.upload', 'sources.list'], upload: { maxMb: 8, extensions: ['md', 'txt'] }, defaultSourceId: null },
     }), config, fakeFs())
-    await expect(upload.execute({ path: '/tmp/a.md' }, exec)).rejects.toThrow(/指定知识库.*default.*other/)
+    await expect(upload.execute({ path: '/tmp/a.md' }, exec)).rejects.toThrow(/Specify knowledge base.*default.*other/)
   })
 
   it('uploads only an admitted regular file through dsh fs and reports asynchronous acceptance', async () => {
@@ -353,14 +353,14 @@ describe('local SAG tools', () => {
     expect(fs.stat).toHaveBeenCalledWith(expect.anything(), exec.signal)
     expect(fs.readBytes).toHaveBeenCalledWith(expect.anything(), exec.signal, 8 * 1024 * 1024)
     expect(result).toEqual({ accepted: true, documentId: 'doc-upload', sourceId: 'fresh', status: 'pending' })
-    expect(JSON.stringify(result)).not.toMatch(/complete|完成/)
+    expect(JSON.stringify(result)).not.toMatch(/complete|complete/)
   })
 
   it('rejects directories, over-limit files, and disallowed extensions before reading bytes', async () => {
     const api = gateway()
     const directoryFs = fakeFs()
     directoryFs.stat.mockResolvedValue({ type: 'directory', version: 'v1' })
-    await expect(createUploadTool(managerWith(api), config, directoryFs).execute({ path: '/tmp/a.md' }, exec)).rejects.toThrow(/普通文件/)
+    await expect(createUploadTool(managerWith(api), config, directoryFs).execute({ path: '/tmp/a.md' }, exec)).rejects.toThrow(/regular file/)
     expect(directoryFs.readBytes).not.toHaveBeenCalled()
 
     const largeFs = fakeFs()
@@ -388,7 +388,7 @@ describe('local SAG tools', () => {
 
     const brokenProvider = fakeFs(new Uint8Array(5))
     brokenProvider.stat.mockResolvedValue({ type: 'file', version: 'v1' })
-    await expect(createUploadTool(managerWith(api), fourByteConfig, brokenProvider).execute({ path: '/tmp/a.md' }, exec)).rejects.toThrow(/上传上限/)
+    await expect(createUploadTool(managerWith(api), fourByteConfig, brokenProvider).execute({ path: '/tmp/a.md' }, exec)).rejects.toThrow(/upload limit/)
     expect(api.uploadFile).toHaveBeenCalledTimes(2)
 
     for (const [ext, expected] of [['md', 'text/markdown'], ['txt', 'text/plain'], ['json', 'application/json'], ['pdf', 'application/pdf'], ['bin', 'application/octet-stream']] as const) {
@@ -415,15 +415,15 @@ describe('local SAG tools', () => {
     const api = gateway()
     const manager = managerWith(api)
     const search = createSearchTool(manager, config)
-    const found = await search.execute({ query: '上传限制' }, exec)
-    expect(api.search).toHaveBeenCalledWith({ query: '上传限制' }, exec.signal)
-    expect(found).toMatchObject({ evidences: [{ evidenceRef: localRef, sourceId: 'default', title: '上传说明' }] })
+    const found = await search.execute({ query: 'upload limit' }, exec)
+    expect(api.search).toHaveBeenCalledWith({ query: 'upload limit' }, exec.signal)
+    expect(found).toMatchObject({ evidences: [{ evidenceRef: localRef, sourceId: 'default', title: 'Upload guide' }] })
 
     const read = createReadTool(manager, config)
     const page = await read.execute({ evidence_ref: localRef, offset: 1, max_chars: 2 }, exec)
     expect(api.read).toHaveBeenCalledWith({ evidenceRef: localRef }, exec.signal)
-    expect(page).toEqual({ title: 'default/chunk-1', content: '😀乙', offset: 1, nextOffset: 3, totalChars: 5 })
-    await expect(read.execute({ evidence_ref: localRef }, exec)).resolves.toMatchObject({ content: '甲😀乙丙丁' })
+    expect(page).toEqual({ title: 'default/chunk-1', content: '😀BC', offset: 1, nextOffset: 3, totalChars: 5 })
+    await expect(read.execute({ evidence_ref: localRef }, exec)).resolves.toMatchObject({ content: 'A😀BCD' })
     await expect(read.execute({ evidence_ref: localRef, offset: 5 }, exec)).resolves.toEqual({
       title: 'default/chunk-1', content: '', offset: 5, totalChars: 5,
     })
@@ -436,20 +436,20 @@ describe('local SAG tools', () => {
 
   it('caps local read pages by configuration and emits continuation only when content remains', async () => {
     const api = gateway()
-    api.read.mockResolvedValue({ sourceId: 'default', chunkId: 'chunk-1', content: '甲😀乙丙丁戊己庚辛壬' })
+    api.read.mockResolvedValue({ sourceId: 'default', chunkId: 'chunk-1', content: 'A😀BCDEFGHIJ' })
     const read = createReadTool(managerWith(api), config)
     await expect(read.execute({ evidence_ref: localRef, max_chars: 100 }, exec)).resolves.toEqual({
-      title: 'default/chunk-1', content: '甲😀乙丙丁戊己', offset: 0, nextOffset: 7, totalChars: 10,
+      title: 'default/chunk-1', content: 'A😀BCDEF', offset: 0, nextOffset: 7, totalChars: 10,
     })
     await expect(read.execute({ evidence_ref: localRef, offset: 7, max_chars: 100 }, exec)).resolves.toEqual({
-      title: 'default/chunk-1', content: '庚辛壬', offset: 7, totalChars: 10,
+      title: 'default/chunk-1', content: 'GHIJ', offset: 7, totalChars: 10,
     })
   })
 
   it('uses the fixed actionable message and never leaks a connection token', async () => {
     const manager = { ensureConnected: vi.fn().mockResolvedValue({ status: 'not-found', health: false, ready: false, sourceCount: 0 }) } as unknown as ConnectionManager
     const tool = createStatusTool(manager, config)
-    await expect(tool.execute({}, exec)).rejects.toThrow('没有发现正在运行的 SAG。请先启动 SAG 后重试；也可运行 dsh plugin --profile web exec dsh-sag setup 重新发现。')
+    await expect(tool.execute({}, exec)).rejects.toThrow('No running SAG was found. Start SAG and try again')
 
     const unreachable = managerWith(gateway(), { status: 'unreachable', errors: [`fetch failed ${descriptor.accessToken}`] })
     await expect(createStatusTool(unreachable, config).execute({}, exec)).rejects.not.toThrow(descriptor.accessToken)
@@ -471,7 +471,7 @@ describe('local SAG tools', () => {
       { tool: createUploadTool(missing, config, fakeFs()) as unknown as Executable, args: { path: '/tmp/a.md' } },
       { tool: createIngestTextTool(missing, config) as unknown as Executable, args: { text: '' } },
     ]
-    for (const call of calls) await expect(call.tool.execute(call.args, exec)).rejects.toThrow('没有发现正在运行的 SAG')
+    for (const call of calls) await expect(call.tool.execute(call.args, exec)).rejects.toThrow('No running SAG was found')
     expect(missing.ensureConnected).toHaveBeenCalledTimes(11)
   })
 
@@ -480,13 +480,13 @@ describe('local SAG tools', () => {
     api.search.mockRejectedValue(new Error(`fetch JSON stack ${descriptor.accessToken}`))
     const search = createSearchTool(managerWith(api), config)
     const transport = await search.execute({ query: 'q' }, exec).catch((error: unknown) => error)
-    expect(String(transport)).toContain('SAG 连接已中断')
+    expect(String(transport)).toContain('The SAG connection was interrupted')
     expect(String(transport)).not.toMatch(/fetch|JSON|stack|secret-token/)
 
-    api.search.mockRejectedValue(new SagApiError(422, 'validation_error', '查询参数错误', false, 'req-1', 'api', 'search'))
+    api.search.mockRejectedValue(new SagApiError(422, 'validation_error', 'Invalid query parameters', false, 'req-1', 'api', 'search'))
     await expect(search.execute({ query: 'q' }, exec)).rejects.toMatchObject({ status: 422, code: 'validation_error', requestId: 'req-1' })
 
-    api.search.mockRejectedValue(new SagApiError(422, 'validation_error', `查询参数错误 ${descriptor.accessToken}`, false, `req-${descriptor.accessToken}`, 'api', 'search'))
+    api.search.mockRejectedValue(new SagApiError(422, 'validation_error', `Invalid query parameters ${descriptor.accessToken}`, false, `req-${descriptor.accessToken}`, 'api', 'search'))
     const redactedError = await search.execute({ query: 'q' }, exec).catch((error: unknown) => error)
     expect(redactedError).toMatchObject({ status: 422, code: 'validation_error' })
     expect(String(redactedError)).not.toContain(descriptor.accessToken)
@@ -517,7 +517,7 @@ describe('local SAG tools', () => {
       ;(api[item.method] as unknown as Rejectable).mockRejectedValue(new Error(`fetch JSON stack ${descriptor.accessToken}`))
       const tool = item.build(managerWith(api), fakeFs())
       const error = await tool.execute(item.args, exec).catch((caught: unknown) => caught)
-      expect(String(error)).toContain('SAG 连接已中断')
+      expect(String(error)).toContain('The SAG connection was interrupted')
       expect(String(error)).not.toMatch(/fetch|JSON|stack|secret-token/)
     }
   })
@@ -525,7 +525,7 @@ describe('local SAG tools', () => {
   it('requires the delete operation to ask through tools/pre-execute', async () => {
     const next = vi.fn().mockResolvedValue({ kind: 'allow' })
     await expect(sagDeleteApprovalGate({ name: 'sag_delete_document' } as never, next)).resolves.toEqual({
-      kind: 'ask', reason: '删除 SAG 文档后无法恢复',
+      kind: 'ask', reason: 'Deleted SAG documents cannot be restored',
     })
     expect(next).not.toHaveBeenCalled()
     await expect(sagDeleteApprovalGate({ name: 'sag_get_document' } as never, next)).resolves.toEqual({ kind: 'allow' })

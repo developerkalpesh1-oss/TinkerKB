@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 
@@ -16,13 +15,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { persistLocale } from "@/i18n/client";
-import type { AppLocale } from "@/i18n/config";
 import { THEME_OPTIONS, TIMEZONE_OPTIONS } from "@/lib/settings-config";
 
 export function AppearanceSettings() {
   const appearance = useTranslations("Appearance");
-  const language = useTranslations("Language");
   const theme = useTranslations("Theme");
 
   return (
@@ -38,16 +34,9 @@ export function AppearanceSettings() {
       </SettingsSection>
 
       <SettingsSection
-        title={appearance("localeSectionTitle")}
-        description={appearance("localeSectionDescription")}
+        title={appearance("timezoneSectionTitle")}
+        description={appearance("timezoneSectionDescription")}
       >
-        <SettingsRow
-          title={language("label")}
-          description={language("description")}
-          layout="inline"
-        >
-          <LanguageSegment />
-        </SettingsRow>
         <SettingsRow
           title={appearance("timezoneTitle")}
           description={appearance("timezoneDescription")}
@@ -130,39 +119,6 @@ function ThemeSegment() {
           {t(labelKey)}
         </ToggleGroupItem>
       ))}
-    </ToggleGroup>
-  );
-}
-
-function LanguageSegment() {
-  const locale = useLocale();
-  const t = useTranslations("Language");
-  const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
-
-  const changeLocale = (value: string) => {
-    if (!value || value === locale || pending) return;
-    persistLocale(value as AppLocale);
-    startTransition(() => router.refresh());
-  };
-
-  return (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      value={locale}
-      onValueChange={changeLocale}
-      aria-label={t("label")}
-      aria-busy={pending}
-      disabled={pending}
-      className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
-    >
-      <ToggleGroupItem value="zh-CN" aria-label={t("chinese")} className="px-4">
-        {t("chinese")}
-      </ToggleGroupItem>
-      <ToggleGroupItem value="en-US" aria-label={t("english")} className="px-4">
-        {t("english")}
-      </ToggleGroupItem>
     </ToggleGroup>
   );
 }

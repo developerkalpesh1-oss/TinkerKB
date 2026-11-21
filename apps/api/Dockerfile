@@ -5,20 +5,20 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
-# 默认镜像只安装本地 SQLite/LanceDB 所需依赖；生产覆盖传 postgres。
+# The default image installs only the local SQLite/LanceDB dependencies; production overrides pass postgres.
 ARG SAG_API_EXTRAS=""
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential curl \
  && rm -rf /var/lib/apt/lists/*
 
-# 先装第三方依赖；业务代码变化不会让这一层失效。
+# Install third-party dependencies first; business code changes will not invalidate this layer.
 COPY pyproject.toml ./
 RUN pip install --upgrade pip hatchling \
  && python -c 'import os, tomllib; p=tomllib.load(open("pyproject.toml", "rb")); deps=list(p["project"]["dependencies"]); deps += p["project"]["optional-dependencies"].get(os.environ.get("SAG_API_EXTRAS", ""), []); print("\n".join(deps))' > /tmp/requirements.txt \
  && pip install -r /tmp/requirements.txt
 
-# 再安装本项目本身（无依赖解析，保持快速重建）。
+# Reinstall the project itself (no dependency resolution, keep rebuilding quickly).
 COPY sag_api ./sag_api
 COPY sag_agent ./sag_agent
 RUN pip install --no-deps --no-build-isolation .

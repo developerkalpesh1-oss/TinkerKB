@@ -116,7 +116,7 @@ describe('0.2 selected-profile connection persistence', () => {
       cwd: dir, encoding: 'utf8', env: { ...process.env, DSH_HOME: home },
     })
     expect(result.status).toBe(1)
-    expect(`${result.stdout}\n${result.stderr}`).toMatch(/SAG 未就绪|SAG 检查失败/)
+    expect(`${result.stdout}\n${result.stderr}`).toMatch(/SAG is not ready|SAG check failed/)
     expect(result.stderr).not.toMatch(/profile containing dsh-sag|Cannot find|package version/)
   })
 

@@ -11,7 +11,7 @@ export interface RuntimeSession {
 export class RuntimeStartError extends AggregateError {
   readonly cleanup: () => Promise<void>;
   constructor(errors: unknown[], cleanup: () => Promise<void>) {
-    super(errors, "本地服务启动失败且未能完成清理，请退出 SAG 后重试");
+    super(errors, "Local services failed to start and cleanup did not finish. Quit SAG and try again.");
     this.cleanup = cleanup;
   }
 }
@@ -53,7 +53,7 @@ export class RuntimeController<T extends RuntimeSession> {
       void session.failure.then(async (error) => {
         if (this.session !== session || this.stopping || abort.signal.aborted) return;
         try { await this.stop(); } catch (cleanupError) {
-          error = new AggregateError([error, cleanupError], "服务异常退出且清理失败");
+          error = new AggregateError([error, cleanupError], "Service crashed and cleanup failed");
         }
         this.update({ phase: "error", message: error.message });
       });

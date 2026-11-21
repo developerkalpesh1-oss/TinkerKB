@@ -169,7 +169,7 @@ export async function startPackagedRuntime(signal: AbortSignal): Promise<Managed
   const stop = (): Promise<void> => stopping ??= (async () => {
     const results = await Promise.allSettled([...processes].reverse().map((child) => child.stop()));
     const errors = results.filter((result) => result.status === "rejected").map((result) => result.reason);
-    if (errors.length) throw new AggregateError(errors, "本地服务清理失败，请退出 SAG 后重试");
+    if (errors.length) throw new AggregateError(errors, "Failed to clean up local services. Quit SAG and try again.");
   })().catch((error: unknown) => { stopping = undefined; throw error; });
   try {
     processes.push(startNextRuntime(webRoot, webPort));

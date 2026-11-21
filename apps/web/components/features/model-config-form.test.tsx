@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import english from "@/messages/en-US.json";
-import chinese from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import type { ModelConfig, ModelProviderSpec } from "@/lib/types";
 import { ModelConfigForm } from "./model-config-form";
 
@@ -376,14 +376,14 @@ describe("embedding connection hints", () => {
     modelMessages = chinese.ModelConfig;
     mocks.getModelConfig.mockResolvedValue({ ...embeddingConfig, embedding_base_url: null });
     await mount();
-    expect(container.querySelector<HTMLInputElement>("#emb-url")!.placeholder).toBe("留空使用生成模型地址");
-    expect(fieldDescription("#emb-url")).toContain("当前使用：https://llm.invalid/v1（来自生成模型地址）");
-    expect(fieldDescription("#emb-url")).toContain("将使用生成模型地址，仍使用独立向量密钥。如向量模型使用其他服务，请填写对应的服务地址。");
+    expect(container.querySelector<HTMLInputElement>("#emb-url")!.placeholder).toBe("Leave blank to use the chat model URL");
+    expect(fieldDescription("#emb-url")).toContain("Currently using: https://llm.invalid/v1 (from the chat model URL)");
+    expect(fieldDescription("#emb-url")).toContain("Uses the chat model URL with a separate embedding API key. If embeddings run elsewhere, set that service URL.");
     await edit("#llm-url", "https://changed-generation.invalid/v1");
-    expect(fieldDescription("#emb-url")).toContain("当前使用：https://llm.invalid/v1（来自生成模型地址）");
+    expect(fieldDescription("#emb-url")).toContain("Currently using: https://llm.invalid/v1 (from the chat model URL)");
     await edit("#llm-url", "   ");
-    expect(container.querySelector<HTMLInputElement>("#emb-url")!.placeholder).toBe("留空使用生成模型地址");
-    expect(fieldDescription("#emb-url")).toContain("当前使用：https://llm.invalid/v1（来自生成模型地址）");
+    expect(container.querySelector<HTMLInputElement>("#emb-url")!.placeholder).toBe("Leave blank to use the chat model URL");
+    expect(fieldDescription("#emb-url")).toContain("Currently using: https://llm.invalid/v1 (from the chat model URL)");
   });
 });
 

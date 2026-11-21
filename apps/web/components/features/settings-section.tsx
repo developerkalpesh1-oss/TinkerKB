@@ -23,9 +23,9 @@ export function SettingsSection({
           <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{description}</p>
         )}
       </header>
-      <div className="overflow-hidden rounded-lg border bg-card shadow-soft">
+      <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-card shadow-soft dark:border-border">
         {children}
-        {footer && <div className="border-t px-4 py-3 sm:px-5">{footer}</div>}
+        {footer && <div className="border-t border-[#E5E7EB] px-4 py-3 sm:px-5 dark:border-border">{footer}</div>}
       </div>
     </section>
   );

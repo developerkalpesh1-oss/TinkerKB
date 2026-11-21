@@ -3,7 +3,13 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import {
+  loadSourcesSession,
+  peekSourcesCache,
+  seedSourcesCache,
+  upsertSourcesCache,
+} from "@/lib/sources-session-cache";
 import type { Source } from "@/lib/types";
 
 interface KnowledgeContextValue {
@@ -18,17 +24,17 @@ const KnowledgeContext = React.createContext<KnowledgeContextValue | null>(null)
 
 export function KnowledgeProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Knowledge");
-  const [sources, setSources] = React.useState<Source[] | null>(null);
+  const warmSources = peekSourcesCache();
+  const [sources, setSources] = React.useState<Source[] | null>(warmSources);
   const [error, setError] = React.useState("");
-  const loadedRef = React.useRef(false);
+  const loadedRef = React.useRef(warmSources !== null);
   const pendingRef = React.useRef<Promise<void> | null>(null);
 
   const load = React.useCallback(async (force: boolean) => {
     if (!force && loadedRef.current) return;
     if (pendingRef.current) return pendingRef.current;
 
-    const request = api
-      .listSources()
+    const request = loadSourcesSession({ force })
       .then((next) => {
         setSources(next);
         setError("");
@@ -50,9 +56,12 @@ export function KnowledgeProvider({ children }: { children: React.ReactNode }) {
   const refresh = React.useCallback(() => load(true), [load]);
   const addSource = React.useCallback((source: Source) => {
     loadedRef.current = true;
+    upsertSourcesCache(source);
     setSources((current) => {
       const rest = (current ?? []).filter((item) => item.id !== source.id);
-      return [source, ...rest];
+      const next = [source, ...rest];
+      seedSourcesCache(next);
+      return next;
     });
     setError("");
   }, []);

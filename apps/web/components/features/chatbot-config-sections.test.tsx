@@ -360,7 +360,7 @@ describe("native chatbot settings", () => {
     await enable(target);
     const button = [...container.querySelectorAll<HTMLButtonElement>("button")].find(button =>
       button.textContent === (target === "llm" ? "Test generation model" : "Test embedding model"))!;
-    const message = target === "llm" ? "连接成功 · openai / m" : "Embedding connection successful · 3 dimensions";
+    const message = target === "llm" ? "Connection successful · openai / m" : "Embedding connection successful · 3 dimensions";
     fetcher.mockImplementation(async () => Response.json({ ok: true, message }));
     await act(async () => button.click());
     const status = [...container.querySelectorAll<HTMLElement>('[role="status"]')].find(status => status.textContent === message)!;

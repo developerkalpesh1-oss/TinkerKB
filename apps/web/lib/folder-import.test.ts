@@ -27,8 +27,8 @@ describe("buildFolderImportPlan", () => {
       1024,
     );
 
-    // 两个文件名都与库内既有 plan.md 冲突（按文件名比对既有文档），
-    // 但彼此相对路径不同，不再互判为文件夹内重复。
+    // Both filenames conflict with an existing plan.md (by basename), but different relative paths
+    // are not treated as in-folder duplicates.
     expect(plan.summary).toMatchObject({ eligible: 1, conflicts: 2, rejected: 0 });
     expect(plan.items[0]).toMatchObject({
       status: "conflict",
@@ -50,8 +50,8 @@ describe("buildFolderImportPlan", () => {
   it("treats same-name files in different subfolders as distinct, not folder duplicates", () => {
     const plan = buildFolderImportPlan(
       [
-        file("2023-001/合同_1.png", "a", { name: "合同_1.png" }),
-        file("2026-015/合同_1.png", "b", { name: "合同_1.png" }),
+        file("2023-001/contract_1.png", "a", { name: "contract_1.png" }),
+        file("2026-015/contract_1.png", "b", { name: "contract_1.png" }),
       ],
       [],
       [".png"],
@@ -95,7 +95,7 @@ describe("buildFolderImportPlan", () => {
       "c.txt",
     ]);
 
-    // 不影响已拒绝项，也不改变未选中的冲突项。
+    // Does not affect rejected items or undecided conflicts.
     const unchanged = resolveAllFolderImportConflicts(
       setAllFolderImportItemsSelected(plan, false),
       "upload",

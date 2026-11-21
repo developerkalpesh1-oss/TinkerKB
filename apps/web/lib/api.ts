@@ -25,6 +25,7 @@ import type {
   ModelConfigPatch,
   ModelProviderSpec,
   ModelSetupStatus,
+  OpenRouterModelsResponse,
   KnowledgeMcpDescriptor,
   Persona,
   SearchResponse,
@@ -56,13 +57,13 @@ export const API_BASE = resolveApiBase(process.env.NEXT_PUBLIC_API_BASE);
 export class ApiError extends Error {
   status: number;
   code: string;
-  /** 后端返回的 X-Request-Id，用于把前端诊断日志和后端日志串联。 */
+  /** Backend X-Request-Id; correlates frontend diagnostics with server logs. */
   requestId?: string;
-  /** 责任层：api / llm / engine / storage / network（后端错误分类维度）。 */
+  /** Fault layer: api / llm / engine / storage / network (backend error taxonomy). */
   layer?: string;
-  /** 链路环节：config / parse / load / extract / persist / retrieve / generate。 */
+  /** Pipeline stage: config / parse / load / extract / persist / retrieve / generate. */
   stage?: string;
-  /** 是否可安全重试。 */
+  /** Whether the operation can be retried safely. */
   retryable?: boolean;
   restartReason?: string;
   confirmationToken?: string;
@@ -494,7 +495,11 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     if (isAbort) {
       throw new ApiError(0, "aborted", clientErrorMessage("cancelled"));
     }
-    throw new ApiError(0, "network", clientErrorMessage("network"));
+    throw new ApiError(
+      0,
+      "network",
+      clientErrorMessage("apiUnreachable", { target: API_BASE }),
+    );
   }
 
   const durationMs = Date.now() - startMs;
@@ -602,8 +607,8 @@ async function startOctxExport(
     if (!isRetryableOctxExportStartError(error)) throw error;
   }
 
-  // 创建导出任务是服务端幂等操作。首次响应在高频抽取写库期间丢失时，
-  // 再次提交会取回同一个活动任务，而不会重复创建或重复打包。
+  // Creating an export task is idempotent server-side. If the first response is lost during heavy extraction writes,
+  // resubmitting returns the same active task instead of duplicating work.
   await new Promise((resolve) => setTimeout(resolve, 500));
   try {
     return await submit();
@@ -687,7 +692,7 @@ export const api = {
       body: JSON.stringify(preferences),
     }),
 
-  // 模型与检索配置
+  // Model and retrieval configuration
   getChatbotConfig: () =>
     request<{ config: ChatbotConfig }>("/api/v1/system/chatbot-config"),
   saveChatbotConfig: (b: ChatbotConfigPatch) =>
@@ -703,6 +708,17 @@ export const api = {
   getModelConfig: () => request<ModelConfig>("/api/v1/system/model-config"),
   getModelProviders: () =>
     request<ModelProviderSpec[]>("/api/v1/system/model-providers"),
+  listOpenRouterModels: (body: {
+    api_key?: string;
+    base_url?: string;
+    query?: string;
+    vendor?: string;
+    refresh?: boolean;
+  } = {}) =>
+    request<OpenRouterModelsResponse>("/api/v1/system/model-providers/openrouter/models", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   modelSetupStatus: () =>
     request<ModelSetupStatus>("/api/v1/system/model-setup"),
   quickSetup302: (
@@ -783,7 +799,7 @@ export const api = {
       },
     ),
 
-  // 信源
+  // Sources
   listSources: () => request<Source[]>("/api/v1/sources"),
   getSource: (id: string) => request<Source>(`/api/v1/sources/${id}`),
   createSource: (b: { name: string; description?: string }) =>
@@ -803,7 +819,7 @@ export const api = {
       method: "POST",
     }),
 
-  // 文档
+  // Documents
   listDocuments: (sid: string) =>
     request<Doc[]>(`/api/v1/sources/${sid}/documents`),
   uploadDocumentWithProgress: (
@@ -1006,7 +1022,7 @@ export const api = {
   deleteThread: (id: string, tid: string) =>
     request(`/api/v1/agents/${id}/threads/${tid}`, { method: "DELETE" }),
 
-  // 搜索
+  // Search
   globalSearch: (b: GlobalSearchBody, signal?: AbortSignal) =>
     request<SearchResponse>("/api/v1/search", {
       method: "POST",
@@ -1023,7 +1039,7 @@ export const api = {
       timeoutMs: b.strategies.includes("multi_jev") ? null : undefined,
     }),
 
-  // 知识宇宙：统计轮廓 + 原子时间线与显式探索
+  // Knowledge universe: stats outline, atomic timeline, and explicit exploration
   universeManifest: () =>
     request<UniverseManifest>("/api/v1/universe/manifest"),
   universeNode: (
@@ -1092,7 +1108,7 @@ export const api = {
   getExploration: (id: string) =>
     request<ExplorationDetail>(`/api/v1/universe/explorations/${id}`),
 
-  // 引用溯源：分块原文
+  // Citation provenance: chunked source text
   getChunk: (sourceId: string, chunkId: string) =>
     request<{
       chunk_id: string;
@@ -1102,7 +1118,7 @@ export const api = {
       source_name: string;
     }>(`/api/v1/sources/${sourceId}/chunks/${chunkId}`),
 
-  // 检索结果关联实体
+  // Entities linked from search results
   listEntities: (sid: string) =>
     request<Entity[]>(`/api/v1/sources/${sid}/entities`),
   getSourceGraph: (
@@ -1132,7 +1148,7 @@ export const api = {
     );
   },
 
-  // 近期动态（搜索页时间线）
+  // Recent activity (search page timeline)
   getActivity: (sourceIds?: string[]) => {
     const params = new URLSearchParams();
     [...new Set(sourceIds?.map((sourceId) => sourceId.trim()).filter(Boolean) ?? [])]
@@ -1141,7 +1157,7 @@ export const api = {
     return request<ActivityItem[]>(`/api/v1/activity${query}`);
   },
 
-  // 单文档元数据 + 原始文件（预览用 blob 拉取，需带 Bearer）
+  // Single-document metadata + raw file (preview via authenticated blob fetch)
   getDocument: (sid: string, did: string) =>
     request<Doc>(`/api/v1/sources/${sid}/documents/${did}`),
   documentFileUrl: (sid: string, did: string) =>
@@ -1151,7 +1167,7 @@ export const api = {
   documentParsedUrl: (sid: string, did: string) =>
     `${API_BASE}/api/v1/sources/${sid}/documents/${did}/parsed`,
 
-  // 对话图片附件（≤10MB，png/jpg/webp/gif）
+  // Chat image attachments (≤10MB, png/jpg/webp/gif)
   uploadAttachment: (file: File) => {
     const fd = new FormData();
     fd.append("file", file);
@@ -1165,14 +1181,14 @@ export const api = {
   },
   attachmentUrl: (id: string) => `${API_BASE}/api/v1/attachments/${id}`,
 
-  // 信源即 MCP：外部宿主（Claude Desktop / Cursor）挂载信息
+  // Source-as-MCP: mount info for external hosts (Claude Desktop / Cursor)
   sourceMcp: (sourceId: string) =>
     request<SourceMcpDescriptor>(`/api/v1/sources/${sourceId}/mcp`),
 
-  // 整个 SAG 知识库的 MCP 挂载信息
+  // MCP mount info for the whole SAG knowledge base
   knowledgeMcp: () => request<KnowledgeMcpDescriptor>("/api/v1/system/mcp"),
 
-  // DeepSeek Harness 本机连接
+  // DeepSeek Harness local connection
   dshIntegration: () => request<DshIntegrationDescriptor>("/api/v1/system/dsh"),
   updateDshIntegration: (defaultSourceId: string | null) =>
     request<DshIntegrationDescriptor>("/api/v1/system/dsh/settings", {
@@ -1206,7 +1222,7 @@ export const api = {
     return res.blob();
   },
 
-  // OCTX 数据包导入/导出
+  // OCTX bundle import/export
   startOctxExport,
   startOctxDocumentExport,
   getOctxTransfer: (transferId: string) =>

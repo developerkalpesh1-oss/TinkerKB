@@ -130,7 +130,26 @@ class LLMClient:
             if tool_choice is not None:
                 request["tool_choice"] = tool_choice
         if self._settings.llm_base_url:
-            request["api_base"] = self._settings.llm_base_url
+            # LiteLLM's openrouter/* route already targets the public OpenRouter API.
+            # Only forward api_base for custom proxies so model ids stay exact.
+            if self._settings.llm_provider != "openrouter":
+                request["api_base"] = self._settings.llm_base_url
+            else:
+                from sag_api.core.model_providers import get_model_provider
+
+                default_base = (get_model_provider("openrouter").default_base_url or "").rstrip("/")
+                configured = self._settings.llm_base_url.rstrip("/")
+                if configured and configured != default_base:
+                    request["api_base"] = self._settings.llm_base_url
+        if self._settings.llm_provider == "openrouter":
+            from sag_api.branding import PRODUCT_NAME
+
+            # OpenRouter uses these headers for app attribution; some keys expect them.
+            request["extra_headers"] = {
+                **dict(request.get("extra_headers") or {}),
+                "HTTP-Referer": "http://localhost:3000",
+                "X-Title": PRODUCT_NAME,
+            }
         request = apply_litellm_completion_policy(self._settings, request)
         from sag_api.generation.responses.routing import ConfiguredStream, request_settings
 

@@ -5,6 +5,7 @@ import {
   isWorkspaceSection,
   workspaceSectionDefinition,
   workspaceSectionFromPathname,
+  workspaceShortcutLabel,
 } from "./workspace";
 
 describe("workspace sections", () => {
@@ -34,6 +35,12 @@ describe("workspace sections", () => {
     expect(workspaceSectionDefinition("answer")).toMatchObject({
       id: "answer",
       href: "/chat",
+      shortcutKey: "J",
     });
+  });
+
+  it("formats English shortcut labels by platform", () => {
+    expect(workspaceShortcutLabel("K", "Win32")).toBe("Ctrl+K");
+    expect(workspaceShortcutLabel("J", "MacIntel")).toBe("Cmd+J");
   });
 });

@@ -1,7 +1,7 @@
 name: sag
 
-# 默认面向个人本地使用：SQLite + LanceDB，无需额外数据库服务。
-# 数据统一写入 sagdata 卷，重建容器不会丢失。
+# Default local setup: SQLite + LanceDB with no extra database service.
+# Data lives on the sagdata volume and survives container rebuilds.
 services:
   api:
     build:
@@ -12,30 +12,30 @@ services:
     environment:
       SAG_ENVIRONMENT: ${SAG_ENVIRONMENT:-dev}
       SAG_DEBUG: "false"
-      # 仅供本地快速启动；切换 prod 时应用会拒绝这个已知弱密钥。
+      # Local quick start only; prod mode rejects this known weak default.
       SAG_SECRET_KEY: ${SAG_SECRET_KEY:-dev-insecure-secret-change-me-in-production-0123456789}
       SAG_CORS_ORIGINS: ${SAG_CORS_ORIGINS:-http://localhost:3000}
       SAG_AUTH_MODE: ${SAG_AUTH_MODE:-local}
       SAG_ALLOW_REGISTRATION: ${SAG_ALLOW_REGISTRATION:-false}
-      # API 仍仅绑定宿主 loopback；允许容器识别经 Docker 网关转发的本机发现请求。
+      # API still binds host loopback; allows discovery via the Docker gateway.
       SAG_DSH_LOCAL_DISCOVERY: ${SAG_DSH_LOCAL_DISCOVERY:-true}
       SAG_DSH_LOCAL_DISCOVERY_BIND_ADDRESS: ${BIND_ADDRESS:-127.0.0.1}
-      # 可选 Dify 外部知识库兼容端点；留空时端点拒绝服务。
+      # Optional Dify external knowledge endpoint; empty disables it.
       SAG_DIFY_API_KEY: ${SAG_DIFY_API_KEY:-}
-      # Dify 专用检索策略；默认 vector 以降低外部知识库请求延迟。
+      # Dify-only retrieval strategy; vector default lowers external KB latency.
       SAG_DIFY_SEARCH_STRATEGY: ${SAG_DIFY_SEARCH_STRATEGY:-vector}
       SAG_JEV_ENDPOINT: ${SAG_JEV_ENDPOINT:-}
       SAG_JEV_MODEL: ${SAG_JEV_MODEL:-jev-latest}
       SAG_JEV_API_KEY: ${SAG_JEV_API_KEY:-}
       SAG_JEV_RANKING_TIMEOUT_SECONDS: ${SAG_JEV_RANKING_TIMEOUT_SECONDS:-30}
       SAG_JEV_FAILURE_POLICY: ${SAG_JEV_FAILURE_POLICY:-error}
-      # 四个斜杠表示容器内绝对路径 /data/sag.db。
+      # Four slashes = absolute path /data/sag.db inside the container.
       SAG_DATABASE_URL: sqlite+aiosqlite:////data/sag.db
       SAG_DATA_DIR: /data/engine
       SAG_UPLOAD_DIR: /data/uploads
       SAG_SAG_VECTOR_PROVIDER: lancedb
       SAG_SAG_LANGUAGE: ${SAG_SAG_LANGUAGE:-zh}
-      # LLM / Embedding / MinerU（留空也能启动，之后可在设置页配置）
+      # LLM / Embedding / MinerU (empty is OK; configure later in Settings)
       SAG_LLM_PROVIDER: ${SAG_LLM_PROVIDER:-openai}
       SAG_LLM_RESPONSES_PROVIDER: ${SAG_LLM_RESPONSES_PROVIDER:-openai}
       SAG_LLM_RESPONSES_ENDPOINT: ${SAG_LLM_RESPONSES_ENDPOINT:-https://api.openai.com/v1/responses}
@@ -47,7 +47,7 @@ services:
       SAG_CHATBOT_LLM_RESPONSES_API_VERSION: ${SAG_CHATBOT_LLM_RESPONSES_API_VERSION:-}
       SAG_CHATBOT_LLM_RESPONSES_SEND_TEMPERATURE: ${SAG_CHATBOT_LLM_RESPONSES_SEND_TEMPERATURE:-false}
       SAG_CHATBOT_LLM_RESPONSES_THINKING_CONFIG: ${SAG_CHATBOT_LLM_RESPONSES_THINKING_CONFIG:-}
-      # 不带冒号：未定义时用 302 默认值，显式留空时保留空值以使用原生 provider 官方端点。
+      # Without colon: undefined uses 302 default; explicit empty keeps native provider endpoints.
       SAG_LLM_BASE_URL: ${SAG_LLM_BASE_URL-https://openrouter.ai/api/v1}
       SAG_LLM_API_KEY: ${SAG_LLM_API_KEY:-}
       # Keep the existing runtime default; quick setup explicitly selects qwen3.8-flash.
@@ -56,7 +56,7 @@ services:
       SAG_LLM_TIMEOUT_MS: ${SAG_LLM_TIMEOUT_MS:-60000}
       SAG_LLM_MAX_RETRIES: ${SAG_LLM_MAX_RETRIES:-2}
       SAG_LLM_STRUCTURED_OUTPUT_MODE: ${SAG_LLM_STRUCTURED_OUTPUT_MODE:-auto}
-      # 默认允许 Settings 页面在运行时调整 LLM；设为 true 才作为部署策略锁定。
+      # Settings may adjust LLM at runtime unless SAG_LOCK_LLM_CONFIG=true.
       SAG_LOCK_LLM_CONFIG: ${SAG_LOCK_LLM_CONFIG:-false}
       # Optional chat/query connections; disabled uses the original LLM/embedding.
       SAG_CHATBOT_LLM_ENABLED: ${SAG_CHATBOT_LLM_ENABLED:-false}
@@ -79,12 +79,12 @@ services:
       SAG_EMBEDDING_MODEL: ${SAG_EMBEDDING_MODEL:-openai/text-embedding-3-small}
       SAG_EMBEDDING_BASE_URL: ${SAG_EMBEDDING_BASE_URL:-https://openrouter.ai/api/v1}
       SAG_EMBEDDING_API_KEY: ${SAG_EMBEDDING_API_KEY:-}
-      # 向量维度。schema 维度决定向量库 schema 与返回向量校验，留空回落到 1024；
-      # 存量知识库请勿改动（向量与该维度绑定）。请求维度是发往接口的可选参数，
-      # 留空则跟随 schema 维度。两者须与 Embedding 模型一致（如 Qwen3-Embedding-8B = 4096）。
+      # Vector dimensions: schema dimension builds the store and validates vectors (default 1024).
+      # Do not change for existing knowledge bases. Request dimension is optional at query time
+      # and follows schema when empty. Both must match the embedding model (e.g. Qwen3-Embedding-8B = 4096).
       SAG_EMBEDDING_SCHEMA_DIMENSIONS: ${SAG_EMBEDDING_SCHEMA_DIMENSIONS:-}
       SAG_EMBEDDING_REQUEST_DIMENSIONS: ${SAG_EMBEDDING_REQUEST_DIMENSIONS:-1024}
-      # 0.13.0 兼容别名：同时设置上面两项。新部署请优先用上面两项。
+      # 0.13.0 alias: sets both schema and request dimensions. Prefer the two vars above.
       SAG_EMBEDDING_DIMENSIONS: ${SAG_EMBEDDING_DIMENSIONS:-}
       SAG_EMBEDDING_CONCURRENCY: ${SAG_EMBEDDING_CONCURRENCY:-8}
       SAG_EMBEDDING_TIMEOUT: ${SAG_EMBEDDING_TIMEOUT:-60}
@@ -123,9 +123,9 @@ services:
       context: ./apps/web
       dockerfile: Dockerfile
       args:
-        # 浏览器直连的 API 地址（构建期内联）；修改后需重建 web。
+        # Browser API base (inlined at build time); rebuild web after changes.
         NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8000}
-        # 桌面客户端构建可设为 false，Web 默认保留页内窗口缩放。
+        # Set false for desktop builds; Web keeps in-page window scaling by default.
         NEXT_PUBLIC_ENABLE_WINDOW_SCALING: ${NEXT_PUBLIC_ENABLE_WINDOW_SCALING:-true}
     depends_on:
       api:

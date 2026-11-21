@@ -30,10 +30,16 @@ from sag_api.schemas.dsh_integration import (
 from sag_api.schemas.system import (
     DeepSeekQuickModelSetupRequest,
     ModelConfigUpdate,
+    OpenRouterModelsRequest,
     QuickModelSetupRequest,
     SystemPreferencesUpdate,
 )
 from sag_api.services import dsh_integration_service, settings_service
+from sag_api.services.openrouter_catalog import (
+    fetch_openrouter_models,
+    filter_openrouter_models,
+    openrouter_vendors,
+)
 
 router = APIRouter(prefix="/system", tags=["system"])
 _model_config_router = APIRouter(route_class=SecretSafeRoute)
@@ -142,7 +148,7 @@ def _dsh_connection_descriptor(
     """Build a directly usable descriptor for the current HTTP origin."""
     api_url, mcp_url = _dsh_urls(request)
     return DshConnectionDescriptor(
-        name="SAG 知识库",
+        name="TinkerKB Knowledge",
         apiUrl=api_url,
         mcpUrl=mcp_url,
         accessToken=state.token,
@@ -286,6 +292,32 @@ async def get_model_providers(
     return model_provider_catalog()
 
 
+@_model_config_router.post("/model-providers/openrouter/models")
+async def list_openrouter_models(
+    body: OpenRouterModelsRequest,
+    _user: User = Depends(get_current_user),
+) -> dict[str, object]:
+    """Fetch OpenRouter's live model catalog for searchable settings selection."""
+    api_key = body.api_key or (
+        settings.llm_api_key if settings.llm_provider == "openrouter" else None
+    )
+    base_url = body.base_url or (
+        settings.llm_base_url if settings.llm_provider == "openrouter" else None
+    )
+    models = await fetch_openrouter_models(
+        base_url=base_url,
+        api_key=api_key,
+        force_refresh=body.refresh,
+    )
+    filtered = filter_openrouter_models(models, query=body.query or "", vendor=body.vendor or "")
+    return {
+        "models": filtered,
+        "vendors": openrouter_vendors(models),
+        "total": len(models),
+        "matched": len(filtered),
+    }
+
+
 @router.get("/preferences")
 async def get_system_preferences(
     _user: User = Depends(get_current_user),
@@ -325,7 +357,7 @@ async def knowledge_mcp_descriptor(
     source_count = await session.scalar(select(func.count(Source.id))) or 0
     base = str(request.base_url).rstrip("/")
     return {
-        "name": "SAG 知识库",
+        "name": "TinkerKB Knowledge",
         "scope": "knowledge_base",
         "source_count": source_count,
         "tools": list(MCP_TOOL_NAMES),
@@ -335,15 +367,16 @@ async def knowledge_mcp_descriptor(
             "url": f"{base}/mcp/",
             "headers": {"Authorization": "Bearer <SAG_TOKEN>"},
             "note": (
-                "默认开放全部信源；Dify 等宿主请使用 streamable_http/Streamable HTTP 传输，"
-                "可在 URL 添加 ?source_id=<id> 临时限定单个信源。"
+                "All sources are exposed by default. Hosts such as Dify should use "
+                "streamable_http/Streamable HTTP transport. Append ?source_id=<id> to "
+                "the URL to temporarily scope to a single source."
             ),
         },
         "stdio": {
             "command": "python",
             "args": ["-m", "sag_api.mcp.server"],
             "env": {},
-            "note": "默认开放全部信源；设置 SAG_MCP_SOURCE_ID 可限定单个信源。",
+            "note": "All sources are exposed by default. Set SAG_MCP_SOURCE_ID to scope to a single source.",
         },
     }
 
@@ -490,7 +523,7 @@ async def test_model_config(
                 }
         llm = LLMClient(active)
     if not llm.configured:
-        return {"ok": False, "message": "尚未配置 API Key"}
+        return {"ok": False, "message": "API key is not configured"}
     completion = {"ok": False}
     structured = {"ok": False, "mode": active.llm_structured_output_mode}
     try:
@@ -500,7 +533,7 @@ async def test_model_config(
         structured["ok"] = True
         return {
             "ok": True,
-            "message": f"连接成功 · {active.llm_provider} / {active.llm_model}",
+            "message": f"Connected · {active.llm_provider} / {active.llm_model}",
             "completion": completion, "structured": structured,
         }
     except ApiError as error:

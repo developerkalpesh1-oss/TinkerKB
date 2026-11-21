@@ -17,7 +17,7 @@ async function worker({app,BrowserWindow,Menu,session}){
   if(process.env.SAG_HOST_SMOKE_ROUND==='first'){
    await wait(()=>loaded(origin+'/fixture-local'));
    assert.equal(findManager(),undefined,'fresh install must open local knowledge without asking for NAS settings');
-   Menu.getApplicationMenu().items.find(i=>i.label==='工作区').submenu.items[0].click();
+   Menu.getApplicationMenu().items.find(i=>i.label==='Workspace').submenu.items[0].click();
    manager=await wait(findManager);
    const saved=await manager.webContents.executeJavaScript(`sagWorkspaces.save(${JSON.stringify({name:'Controlled NAS',webUrl:origin+'/app/sag',deployment:'fnos'})})`);
    fs.writeFileSync(path.join(directory,'profile.json'),JSON.stringify(saved));
@@ -34,7 +34,7 @@ async function worker({app,BrowserWindow,Menu,session}){
   assert.ok(host&&!host.isDestroyed(),'knowledge must keep its host context alive');assert.equal(host.webContents.session,knowledge.webContents.session);
   for(const window of [host,knowledge]){assert.equal(await window.webContents.executeJavaScript('typeof sagDesktop+":"+typeof sagWorkspaces'),'undefined:undefined');assert.equal(window.webContents.getLastWebPreferences().sandbox,true);}
   await sleep(200);assert.equal(host.isVisible(),false,'late ready-to-show must not reveal hidden host');
-  if(!manager){Menu.getApplicationMenu().items.find(i=>i.label==='工作区').submenu.items[0].click();manager=await wait(findManager);}
+  if(!manager){Menu.getApplicationMenu().items.find(i=>i.label==='Workspace').submenu.items[0].click();manager=await wait(findManager);}
   const peer=await manager.webContents.executeJavaScript(`sagWorkspaces.save(${JSON.stringify({name:'Other identity',webUrl:origin+'/app/sag',deployment:'fnos'})})`);
   assert.equal((await session.fromPartition(peer.partition).cookies.get({url:origin})).length,0);
   assert.equal(await host.webContents.executeJavaScript(`window.open(${JSON.stringify(origin+'/authorize?state=unknown')})===null`),true);

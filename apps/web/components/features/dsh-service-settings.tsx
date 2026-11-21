@@ -28,6 +28,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { api, ApiError } from "@/lib/api";
+import { loadSourcesSession } from "@/lib/sources-session-cache";
 import { isSourceDeleting } from "@/lib/source-activity";
 import type { DshIntegrationDescriptor, Source } from "@/lib/types";
 
@@ -70,7 +71,7 @@ export function DshServiceSettings() {
     try {
       const [nextDescriptor, nextSources] = await Promise.all([
         api.dshIntegration(),
-        api.listSources(),
+        loadSourcesSession(),
       ]);
       setDescriptor(nextDescriptor);
       setSources(nextSources.filter((source) => !isSourceDeleting(source)));

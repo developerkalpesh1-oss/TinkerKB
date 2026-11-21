@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** 只展示运行开始前冻结的输入；本轮输出与工具结果不属于系统提示词。 */
+/** Shows input frozen before the run starts; this turn's output and tools are not system prompt. */
 export function PromptPreview({ preview }: { preview: string }) {
   const t = useTranslations("PromptPreview");
   return (

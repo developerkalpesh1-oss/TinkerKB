@@ -183,7 +183,7 @@ function normalizeServer(rawName: string, raw: JsonRecord): ParsedMcpServer | nu
   };
 }
 
-/** 解析 Claude Desktop、Cursor、VS Code 与单服务形式的 MCP JSON。 */
+/** Parse MCP JSON for Claude Desktop, Cursor, VS Code, and single-server forms. */
 export function parseMcpConfig(value: string): ParsedMcpConfig {
   const source = stripCodeFence(value);
   if (!source) return { servers: [], skipped: [] };

@@ -17,7 +17,7 @@ from dsh_sag_runtime.protocol import (
 
 def test_decode_request_discriminates_supported_methods() -> None:
     initialize = decode_request(b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1.0"}}')
-    search = decode_request('{"jsonrpc":"2.0","id":2,"method":"search","params":{"query":"上传限制","namespaces":["product-docs"],"mode":"fast","limit":8}}'.encode())
+    search = decode_request('{"jsonrpc":"2.0","id":2,"method":"search","params":{"query":"upload limit","namespaces":["product-docs"],"mode":"fast","limit":8}}'.encode())
     read = decode_request(b'{"jsonrpc":"2.0","id":3,"method":"read","params":{"evidenceRef":"abc","offset":0,"maxChars":1000,"includeEvents":false}}')
     cancel = decode_request(b'{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":3}}')
 

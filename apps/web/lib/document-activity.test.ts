@@ -28,7 +28,7 @@ function document(overrides: Partial<Doc> = {}): Doc {
     event_count: 4,
     progress: 52,
     token_usage: 12_000,
-    error: "模型输出被截断",
+    error: "Model output truncated",
     created_at: "2026-07-28T09:00:00Z",
     updated_at: "2026-07-28T09:10:00Z",
     ...overrides,
@@ -100,14 +100,14 @@ describe("document activity", () => {
     const doc = document();
     const mutation = {
       ...beginDocumentMutation(doc, "reprocess", 1_000),
-      job: job({ error: "第 2 次失败，将重试：限流" }),
+      job: job({ error: "Attempt 2 failed; will retry: rate limited" }),
     };
 
     expect(deriveDocumentActivity(doc, mutation, 1_500)).toMatchObject({
       phase: "waiting-retry",
       progress: 52,
       poll: true,
-      error: "第 2 次失败，将重试：限流",
+      error: "Attempt 2 failed; will retry: rate limited",
     });
   });
 
@@ -150,7 +150,7 @@ describe("document activity", () => {
     const extracting = document({
       status: "extracting",
       progress: 68,
-      error: "文档入库失败，请重试；若仍失败，请查看服务日志。",
+      error: "Document ingestion failed. Retry, or check service logs if it persists.",
     });
 
     expect(deriveDocumentActivity(extracting)).toMatchObject({
@@ -192,12 +192,12 @@ describe("document activity", () => {
 
   it("shows a persisted deletion failure without polling forever", () => {
     expect(
-      deriveDocumentActivity(document({ status: "delete_failed", error: "清理派生数据失败" })),
+      deriveDocumentActivity(document({ status: "delete_failed", error: "Failed to clean derived data" })),
     ).toMatchObject({
       phase: "delete_failed",
       busy: false,
       poll: false,
-      error: "清理派生数据失败",
+      error: "Failed to clean derived data",
     });
   });
 
@@ -263,7 +263,7 @@ describe("document activity", () => {
   });
 
   it("clears a completed reprocess-control overlay when processing later fails", () => {
-    const failed = document({ status: "failed", error: "重新处理失败" });
+    const failed = document({ status: "failed", error: "Reprocessing failed" });
     const mutation = {
       ...beginDocumentMutation(
         document({ status: "ready", progress: 100, error: null }),
@@ -278,7 +278,7 @@ describe("document activity", () => {
       phase: "failed",
       busy: false,
       poll: false,
-      error: "重新处理失败",
+      error: "Reprocessing failed",
     });
   });
 
@@ -362,8 +362,8 @@ describe("document activity", () => {
     ).toBe(false);
     expect(
       shouldKeepDocumentMutation(
-        document({ status: "failed", error: "抽取失败" }),
-        { ...started, job: job({ status: "failed", error: "抽取失败" }) },
+        document({ status: "failed", error: "Extraction failed" }),
+        { ...started, job: job({ status: "failed", error: "Extraction failed" }) },
       ),
     ).toBe(false);
   });

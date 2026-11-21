@@ -20,6 +20,12 @@ import {
   type DocumentActivity,
   type DocumentMutationState,
 } from "@/lib/document-activity";
+import {
+  invalidateSourceDetailCache,
+  loadSourceDetailSession,
+  peekSourceDetailCache,
+  seedSourceDetailCache,
+} from "@/lib/source-detail-session-cache";
 import type { BackgroundJob, Doc, Source } from "@/lib/types";
 
 type RefreshOptions = { background?: boolean };
@@ -31,8 +37,9 @@ type RefreshOptions = { background?: boolean };
  */
 export function useSourceContent(sourceId: string, active = true) {
   const t = useTranslations("Knowledge");
-  const [source, setSource] = React.useState<Source | null>(null);
-  const [documents, setDocuments] = React.useState<Doc[] | null>(null);
+  const warm = sourceId ? peekSourceDetailCache(sourceId) : null;
+  const [source, setSource] = React.useState<Source | null>(warm?.source ?? null);
+  const [documents, setDocuments] = React.useState<Doc[] | null>(warm?.documents ?? null);
   const [mutations, setMutations] = React.useState<
     Record<string, DocumentMutationState>
   >({});
@@ -55,12 +62,21 @@ export function useSourceContent(sourceId: string, active = true) {
   const refresh = React.useCallback(async (options: RefreshOptions = {}) => {
     if (!sourceId || !isCurrentDocumentSource(sourceId, sourceIdRef.current)) return;
     const requestId = ++refreshRequestRef.current;
-    if (!options.background) setRefreshing(true);
+    const cached = peekSourceDetailCache(sourceId);
+    if (cached && !options.background && documentsRef.current === null) {
+      documentsRef.current = cached.documents;
+      setSource(cached.source);
+      setDocuments(cached.documents);
+      setError("");
+      setNotFound(false);
+    }
+    if (!options.background && !cached) setRefreshing(true);
     try {
-      const [nextSource, nextDocuments] = await Promise.all([
-        api.getSource(sourceId),
-        api.listDocuments(sourceId),
-      ]);
+      const { source: nextSource, documents: nextDocuments } = await loadSourceDetailSession(
+        sourceId,
+        // Instant paint comes from peek/seed; network refresh always revalidates (in-flight deduped).
+        { force: true },
+      );
       if (
         !isCurrentDocumentSource(sourceId, sourceIdRef.current)
         || !isLatestDocumentRefresh(requestId, refreshRequestRef.current)
@@ -70,9 +86,8 @@ export function useSourceContent(sourceId: string, active = true) {
       const previousById = new Map(
         previousDocuments.map((document) => [document.id, document]),
       );
-      // 记录文档后台处理的终态跃迁（ready / failed），这是上传后异步链路
-      // 中最容易出问题的一环（如 embedding 上游失败），前端此前无埋点。
-      // 仅在状态从"处理中"跃迁到终态时记录一次，避免轮询重复写入。
+      // Record terminal document processing transitions (ready/failed) once per upload async path,
+      // e.g. embedding upstream failures, without duplicate writes on every poll.
       for (const document of nextDocuments) {
         const prev = previousById.get(document.id);
         if (!prev || prev.status === document.status) continue;
@@ -118,6 +133,7 @@ export function useSourceContent(sourceId: string, active = true) {
         return next;
       });
       documentsRef.current = nextDocuments;
+      seedSourceDetailCache(sourceId, { source: nextSource, documents: nextDocuments });
       setSource(nextSource);
       setDocuments(nextDocuments);
       setError("");
@@ -128,6 +144,7 @@ export function useSourceContent(sourceId: string, active = true) {
         || !isLatestDocumentRefresh(requestId, refreshRequestRef.current)
       ) return;
       const missing = reason instanceof ApiError && reason.status === 404;
+      if (missing) invalidateSourceDetailCache(sourceId);
       setNotFound(missing);
       setError(
         missing
@@ -190,17 +207,18 @@ export function useSourceContent(sourceId: string, active = true) {
   }, []);
 
   React.useEffect(() => {
-    documentsRef.current = null;
+    const cached = sourceId ? peekSourceDetailCache(sourceId) : null;
+    documentsRef.current = cached?.documents ?? null;
     mutationsRef.current = {};
     refreshRequestRef.current += 1;
     latestJobRequestByIdRef.current = {};
-    setSource(null);
-    setDocuments(null);
+    setSource(cached?.source ?? null);
+    setDocuments(cached?.documents ?? null);
     setMutations({});
     setFailedUntil({});
     setError("");
     setNotFound(false);
-    if (active) void refresh();
+    if (active) void refresh({ background: Boolean(cached) });
   }, [active, refresh, sourceId]);
 
   React.useEffect(() => {

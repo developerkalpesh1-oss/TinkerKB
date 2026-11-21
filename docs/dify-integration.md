@@ -1,34 +1,34 @@
-# 将 SAG 作为 Dify 外部知识库
+# Use SAG as a Dify External Knowledge Base
 
-Dify 只在应用运行时向 SAG 请求检索证据；上传、解析、分块和 Embedding 仍在 SAG 中完成。
+Dify calls SAG only for retrieval evidence at runtime. Uploading, parsing, chunking, and embedding remain in SAG.
 
 ~~~text
-Dify API → SSRF Proxy → Docker 网络中的 sag:8000 → SAG /api/v1/dify/retrieval
+Dify API → SSRF Proxy → sag:8000 on the Docker network → SAG /api/v1/dify/retrieval
 ~~~
 
-一个 Dify 外部知识库对应一个 SAG 信源（source.id）。
+One Dify external knowledge base maps to one SAG source (source.id).
 
-## 1. 配置 SAG
+## 1. Configure SAG
 
-在 SAG 根目录的 .env 中设置：
+Set these values in the SAG repository root .env file:
 
 ~~~dotenv
-# Dify 专用 API Key。Dify 中必须填写相同的值。
-SAG_DIFY_API_KEY=替换成强随机密钥
+# Dedicated key for Dify. Dify must use the same value.
+SAG_DIFY_API_KEY=replace-with-a-strong-random-key
 
-# Dify 专用检索策略：
-# vector（默认）：低延迟，不进行 SAG 内部 LLM 精排。
-# multi：实体扩展 + SAG 内部 LLM 精排，延迟更高。
+# Dify-only retrieval strategy:
+# vector (default): low latency; no SAG internal LLM reranking.
+# multi: entity expansion plus SAG internal LLM reranking; higher latency.
 SAG_DIFY_SEARCH_STRATEGY=vector
 ~~~
 
-此策略只影响 Dify 外部知识库接口，不影响 SAG Web 的检索策略。
+This setting affects the Dify endpoint only. It does not change the retrieval strategy in SAG Web.
 
-如需 JEV，先配置 `SAG_JEV_*`（或在 SAG 知识库设置页保存服务），再显式设置 `SAG_DIFY_SEARCH_STRATEGY=multi_jev`。该模式需要词法检索支持。成功精排时，Dify 的分数阈值只作用于 JEV 评分证据，向量补齐结果不会混入；允许粗排降级时，结果 metadata 的 `fallback_used`、`score_source` 和 `ranking_fallback_reason` 说明实际评分来源。切换评分模式后应重新校准分数阈值。
+For JEV, configure `SAG_JEV_*` (or save the service in SAG Knowledge settings), then explicitly set `SAG_DIFY_SEARCH_STRATEGY=multi_jev`. This mode requires lexical search support. After successful ranking, the Dify threshold applies only to JEV-scored evidence; vector top-ups are excluded. When coarse fallback is allowed, record metadata includes `fallback_used`, `score_source`, and `ranking_fallback_reason`. Recalibrate score thresholds when switching scoring modes.
 
-能力取决于向量/检索后端：LanceDB、Elasticsearch 可用；PostgreSQL 作为关系数据库不影响使用。PostgreSQL + pgvector 单库当前不支持该 JEV 策略，应保留原 Dify 检索配置（默认 `vector`）；仅保存 JEV 服务不会切换模式。对不支持的后端显式请求 JEV 会返回配置错误，不会改写已有模型或向量。
+Support depends on the vector/search backend: LanceDB and Elasticsearch are supported, including deployments using PostgreSQL for relational data. PostgreSQL + pgvector single-database deployments currently cannot use this JEV strategy; retain the existing Dify strategy (`vector` by default). Saving a JEV connection does not switch modes. An explicit unsupported JEV request returns a configuration error without changing existing models or vectors.
 
-### 验证：配置进入 API 容器
+### Verify: values reached the API container
 
 ~~~bash
 docker exec sag-api-1 sh -lc 'python - <<'"'"'PY'"'"'
@@ -38,31 +38,31 @@ print("dify_search_strategy=", os.getenv("SAG_DIFY_SEARCH_STRATEGY"))
 PY'
 ~~~
 
-正确结果：
+Expected output:
 
 ~~~text
 dify_key_configured= True
 dify_search_strategy= vector
 ~~~
 
-## 2. 将 SAG API 加入 Dify Docker 网络
+## 2. Attach SAG API to the Dify Docker network
 
-查看 Dify 网络名：
+Find the Dify network name:
 
 ~~~bash
 docker network ls
 ~~~
 
-默认 Dify Compose 项目名为 docker 时，网络通常是 docker_default。在 SAG 根目录执行：
+The default is usually docker_default. From the SAG repository root:
 
 ~~~bash
 DIFY_NETWORK_NAME=docker_default \
 docker compose -f compose.yaml -f compose.dify.yaml up -d --build --force-recreate --no-deps api
 ~~~
 
-此命令只重建 SAG API，不会停止 SAG Web、Dify 或数据库。
+This rebuilds only SAG API; it does not stop SAG Web, Dify, or databases.
 
-### 验证：网络与健康状态
+### Verify: network and health
 
 ~~~bash
 docker inspect sag-api-1 \
@@ -72,17 +72,17 @@ docker run --rm --network docker_default busybox:latest \
   wget -S -O - -T 10 http://sag:8000/api/v1/system/ready
 ~~~
 
-网络输出应包含 sag_default 和 docker_default；健康接口应返回 HTTP 200 与：
+The network output must include sag_default and docker_default. The health request must return HTTP 200 and:
 
 ~~~json
 {"status":"ready","db":true}
 ~~~
 
-sag:8000 是 Docker 内部地址。宿主机端口以 docker ps 显示为准。
+sag:8000 is a Docker-internal address. Use docker ps to find the host port.
 
-## 3. 配置 Dify SSRF
+## 3. Configure Dify SSRF access
 
-编辑 Dify docker/.env：
+Edit Dify docker/.env:
 
 ~~~dotenv
 SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=sag
@@ -90,19 +90,19 @@ SSRF_DEFAULT_TIME_OUT=30
 SSRF_DEFAULT_READ_TIME_OUT=30
 ~~~
 
-- SSRF_PROXY_ALLOW_PRIVATE_DOMAINS：允许 Dify 访问 Docker 私网中的 sag。
-- SSRF_DEFAULT_TIME_OUT：整个请求最长时间（秒）。
-- SSRF_DEFAULT_READ_TIME_OUT：连接后等待响应的最长时间（秒）。
+- SSRF_PROXY_ALLOW_PRIVATE_DOMAINS permits the private Docker hostname sag.
+- SSRF_DEFAULT_TIME_OUT is the maximum total request time in seconds.
+- SSRF_DEFAULT_READ_TIME_OUT is the maximum response-read time after connecting.
 
-使用默认 vector 时，30 秒通常足够；使用 multi 时，应根据 SAG 单信源超时和 LLM 响应时间调高两个值。
+Thirty seconds is normally enough for vector. When using multi, increase both values according to SAG's per-source timeout and LLM response time.
 
-在 Dify docker 目录重建：
+Recreate the related Dify services from its docker directory:
 
 ~~~bash
 docker compose up -d --force-recreate api ssrf_proxy
 ~~~
 
-### 验证：Dify 服务拿到配置
+### Verify: Dify received the settings
 
 ~~~bash
 docker exec docker-ssrf_proxy-1 sh -lc \
@@ -112,7 +112,7 @@ docker exec docker-api-1 sh -lc \
   'env | grep -E "^(SSRF_DEFAULT_TIME_OUT|SSRF_DEFAULT_READ_TIME_OUT)="'
 ~~~
 
-应看到：
+Expected output:
 
 ~~~text
 SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=sag
@@ -120,19 +120,19 @@ SSRF_DEFAULT_TIME_OUT=30
 SSRF_DEFAULT_READ_TIME_OUT=30
 ~~~
 
-## 4. 在 Dify 中绑定信源
+## 4. Bind a source in Dify
 
-1. 在 SAG Web 中准备已处理完成的信源，复制完整 source.id。
-2. 在 Dify 进入 **知识库 → 连接外部知识库**，创建外部知识 API：
-   - Endpoint：http://sag:8000/api/v1/dify
-   - API Key：SAG_DIFY_API_KEY 的完整值
-3. 创建外部知识库时，将 Knowledge ID 填为完整 source.id。
+1. Prepare a processed source in SAG Web and copy its complete source.id.
+2. In Dify, open **Knowledge → Connect to an External Knowledge Base** and create an external API:
+   - Endpoint: http://sag:8000/api/v1/dify
+   - API Key: the complete SAG_DIFY_API_KEY value
+3. Create the external knowledge base and set Knowledge ID to the complete source.id.
 
-不要在 Endpoint 后填写 /retrieval，Dify 会自动追加；不要使用 localhost 或 HTTPS。
+Do not append /retrieval; Dify does it automatically. Do not use localhost or HTTPS.
 
-### 验证：接口鉴权
+### Verify: endpoint authentication
 
-在 SAG 根目录执行：
+From the SAG repository root:
 
 ~~~bash
 KEY=$(sed -n 's/^SAG_DIFY_API_KEY=//p' .env)
@@ -144,17 +144,17 @@ curl -i -sS -X POST \
   -d '{"knowledge_id":"","query":""}'
 ~~~
 
-应返回 HTTP 200 和：
+Expect HTTP 200 and:
 
 ~~~json
 {"records":[]}
 ~~~
 
-将 8001 替换为 docker ps 中 SAG API 的宿主机端口。若 Dify 页面显示“SSRF protection”，但 ssrf_proxy 日志中有 HIER_DIRECT/... TCP_MISS/403，请优先检查 Dify 保存的 API Key 是否与 SAG .env 中的密钥一致。
+Replace 8001 with the host port shown for SAG API by docker ps. If Dify displays an SSRF error but ssrf_proxy shows HIER_DIRECT/... TCP_MISS/403, first verify that Dify's saved API key matches SAG .env.
 
-## 5. 验证策略
+## 5. Verify the strategy
 
-在 Dify 外部知识库页面执行命中测试。响应记录的 metadata 会包含：
+Run a Dify hit test. Each returned record includes metadata such as:
 
 ~~~json
 {
@@ -163,15 +163,14 @@ curl -i -sS -X POST \
 }
 ~~~
 
-- `retrieval_strategy` 是本次实际使用的策略；multi 请求在 SAG 内部因超时/失败/空结果回退到 vector 时，会显示为 `vector`。
-- `fallback_used` 为 `true` 表示 multi 已回退到 vector。
+- `retrieval_strategy` is the strategy actually used. When a `multi` request is downgraded inside SAG (timeout, failure, or empty result), this appears as `vector`.
+- `fallback_used` is `true` when `multi` fell back to `vector`.
 
-## 策略选择
+## Strategy reference
 
-| 策略 | SAG 内部 LLM | 延迟 | 场景 |
+| Strategy | SAG internal LLM | Latency | Best for |
 | --- | --- | --- | --- |
-| vector（默认） | 不进行 LLM 精排 | 低 | Dify 常规低延迟问答 |
-| multi | 实体提取和候选精排使用 SAG 配置的 LLM | 高 | 可接受更长等待、追求更丰富召回 |
+| vector (default) | No LLM reranking | Low | Normal low-latency Dify Q&A |
+| multi | Entity extraction and reranking use SAG's configured LLM | High | Higher-recall cases that can accept longer waits |
 
-Dify 应用配置的 LLM 仍负责最终自然语言回答；此配置只决定 SAG 返回的检索证据。
-
+Dify's application LLM still produces the final natural-language answer. This setting controls only the evidence retrieved by SAG.

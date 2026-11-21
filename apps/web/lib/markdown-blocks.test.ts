@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { splitMarkdownBlocks } from "./markdown-blocks";
 
-/** 所有用例共有的核心不变式：分块拼接后完全等于原文。 */
+/** Shared invariant for all cases: joined blocks equal the original text. */
 function expectLossless(text: string) {
   expect(splitMarkdownBlocks(text).join("")).toBe(text);
 }
@@ -29,7 +29,7 @@ describe("splitMarkdownBlocks", () => {
     const bigCode = Array.from({ length: 200 }, (_, i) => `line ${i}`).join("\n");
     const text = `intro\n\n\`\`\`js\n${bigCode}\n\`\`\`\n\noutro`;
     const blocks = splitMarkdownBlocks(text);
-    // 围栏必须完整落在某一个块里（开合成对出现在同一块）。
+    // Fence open/close must live in the same block.
     const fenceBlock = blocks.find((b) => b.includes("```js"));
     expect(fenceBlock).toBeDefined();
     expect((fenceBlock!.match(/```/g) ?? []).length).toBe(2);
@@ -97,7 +97,7 @@ describe("splitMarkdownBlocks", () => {
     const blocks = splitMarkdownBlocks(text);
     const tableBlock = blocks.find((b) => b.includes("| --- |"));
     expect(tableBlock).toBeDefined();
-    // 所有表格行都在同一个块内（不被 TARGET 窗口从中切断）。
+    // All table rows stay in one block (not split by TARGET window).
     expect((tableBlock!.match(/^\s{0,3}\|/gm) ?? []).length).toBe(402);
     expectLossless(text);
   });
@@ -108,7 +108,7 @@ describe("splitMarkdownBlocks", () => {
     const blocks = splitMarkdownBlocks(text);
     const headingBlock = blocks.find((b) => b.trimStart().startsWith("# Heading"));
     expect(headingBlock).toBeDefined();
-    // 标题前的内容不与标题挤在同一块。
+    // Content before a heading is not merged into the heading block.
     expect(headingBlock!.startsWith(filler)).toBe(false);
     expectLossless(text);
   });
@@ -118,7 +118,7 @@ describe("splitMarkdownBlocks", () => {
     const text = Array.from({ length: 100 }, () => para).join("\n\n");
     const blocks = splitMarkdownBlocks(text);
     expect(blocks.length).toBeGreaterThan(10);
-    expect(blocks.length).toBeLessThan(text.length); // 明显是分块而非逐字
+    expect(blocks.length).toBeLessThan(text.length); // chunked, not character-by-character
     expectLossless(text);
   });
 });

@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, "..");
 const catalogDir = path.join(root, "messages");
 const sourceRoots = ["app", "components", "lib"].map((directory) => path.join(root, directory));
 const allowedCompatibilityValues = new Set([
-  // Existing installations may already have a source with this historical name.
-  "对话上传",
+  // Historical source name that may already exist in installed workspaces.
+  "Chat uploads",
 ]);
 
 function readCatalog(locale) {
@@ -88,40 +88,38 @@ function userFacingHanLiterals(filename) {
   return findings;
 }
 
-const zhCatalog = readCatalog("zh-CN");
 const enCatalog = readCatalog("en-US");
-const zhKeys = flattenKeys(zhCatalog).sort();
 const enKeys = flattenKeys(enCatalog).sort();
-const zhSet = new Set(zhKeys);
-const enSet = new Set(enKeys);
-const missingInEnglish = zhKeys.filter((key) => !enSet.has(key));
-const missingInChinese = enKeys.filter((key) => !zhSet.has(key));
-const invalidMessages = [
-  ...invalidIcuMessages(zhCatalog, "zh-CN"),
-  ...invalidIcuMessages(enCatalog, "en-US"),
-];
+const invalidMessages = invalidIcuMessages(enCatalog, "en-US");
 const sourceFindings = sourceRoots.flatMap((directory) =>
   collectSourceFiles(directory).flatMap((filename) =>
     userFacingHanLiterals(filename).map((finding) => ({ filename, ...finding })),
   ),
 );
+const catalogHan = [];
+function scanCatalogHan(value, prefix = "") {
+  for (const [key, child] of Object.entries(value)) {
+    const next = prefix ? `${prefix}.${key}` : key;
+    if (child && typeof child === "object" && !Array.isArray(child)) {
+      scanCatalogHan(child, next);
+    } else if (typeof child === "string" && /[\u3400-\u9fff]/u.test(child)) {
+      catalogHan.push({ key: next, text: child.slice(0, 100) });
+    }
+  }
+}
+scanCatalogHan(enCatalog);
 
-if (
-  missingInEnglish.length
-  || missingInChinese.length
-  || invalidMessages.length
-  || sourceFindings.length
-) {
-  if (missingInEnglish.length) {
-    console.error(`Missing in en-US:\n${missingInEnglish.map((key) => `  ${key}`).join("\n")}`);
-  }
-  if (missingInChinese.length) {
-    console.error(`Missing in zh-CN:\n${missingInChinese.map((key) => `  ${key}`).join("\n")}`);
-  }
+if (invalidMessages.length || sourceFindings.length || catalogHan.length) {
   if (invalidMessages.length) {
     console.error("Invalid ICU messages:");
     for (const finding of invalidMessages) {
       console.error(`  ${finding.locale}:${finding.key} ${finding.error}`);
+    }
+  }
+  if (catalogHan.length) {
+    console.error("Han text in en-US catalog:");
+    for (const finding of catalogHan) {
+      console.error(`  ${finding.key}: ${finding.text}`);
     }
   }
   if (sourceFindings.length) {
@@ -132,5 +130,5 @@ if (
   }
   process.exitCode = 1;
 } else {
-  console.log(`i18n check passed: ${zhKeys.length} message keys across 2 locales.`);
+  console.log(`i18n check passed: ${enKeys.length} message keys (en-US only).`);
 }

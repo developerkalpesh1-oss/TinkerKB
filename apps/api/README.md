@@ -1,24 +1,24 @@
 # sag-api
 
-sag 的后端服务：FastAPI + `zleap-sag`。
+sag's backend service: FastAPI + `zleap-sag`.
 
-## 分层
+Stratification
 
-| 层 | 目录 | 职责 |
+| Layer | Contents | Responsibilities |
 |---|---|---|
-| 适配层 | `sag_api/sag/` | **唯一** import `zleap-sag` 之处；信源 ↔ `DataEngine` |
-| 连接器 | `sag_api/connectors/` | 采集抽象 + 注册表（文件上传 → 动态同步） |
-| 文档解析 | `sag_api/parsing/` | Markdown 直通；PDF 优先 MinerU、失败自动回退；`anydoc` 模式本机转换 DOCX/PPTX/EPUB/PDF/CSV（`parsing/anydoc.py`）；Excel 与其余格式由 MarkItDown 转换 |
-| 任务队列 | `sag_api/jobs/` | 后台处理编排（ingest → extract 状态机） |
-| 生成层 | `sag_api/generation/` | 检索结果 → LLM 流式答案 + 引用 |
-| 工具层 | `sag_api/tools/` | Agent 工具：内置检索/实体 + 远端 MCP 适配（统一 `Tool` 接口） |
-| Agent Core | `sag_agent/` | 独立编排核心：生命周期、事件、工具、审批、取消、存储端口 |
-| Agent 适配 | `sag_api/services/agent_service.py` | 将 SAG 模型、工具、会话接入 Agent Core |
-| MCP | `sag_api/mcp/` | 信源即 MCP：FastMCP server + Streamable-HTTP 挂载（`/mcp/`）+ stdio 入口 |
-| 领域服务 | `sag_api/services/` | 纯业务逻辑，不依赖 FastAPI |
-| 接口 | `sag_api/api/v1/` | HTTP 路由，仅做 IO / 校验 / 序列化 |
+| Adapter | `sag_api/sag/` | **Only** place that imports `zleap-sag`; source ↔ `DataEngine` |
+| Connectors | `sag_api/connectors/` | Ingestion abstractions + registry (file upload → dynamic sync) |
+| Document parsing | `sag_api/parsing/` | Markdown passthrough; PDF prefers MinerU with automatic fallback; `anydoc` converts DOCX/PPTX/EPUB/PDF/CSV locally (`parsing/anydoc.py`); Excel and other formats via MarkItDown |
+| Job queue | `sag_api/jobs/` | Background orchestration (ingest → extract state machine) |
+| Generation | `sag_api/generation/` | Retrieval → streamed LLM answers + citations |
+| Tools | `sag_api/tools/` | Agent tools: built-in retrieval/entities + remote MCP adapters (shared `Tool` interface) |
+| Agent Core | `sag_agent/` | Standalone orchestration: lifecycle, events, tools, approvals, cancel, storage ports |
+| Agent adapter | `sag_api/services/agent_service.py` | Wires SAG models, tools, and sessions into Agent Core |
+| MCP | `sag_api/mcp/` | Source-as-MCP: FastMCP server + Streamable HTTP mount (`/mcp/`) + stdio entry |
+| Domain services | `sag_api/services/` | Pure business logic; no FastAPI dependency |
+| API | `sag_api/api/v1/` | HTTP routes: IO, validation, serialization only |
 
-## 运行
+Run 
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
@@ -27,6 +27,6 @@ cp .env.example .env
 uvicorn sag_api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-文档 UI：http://localhost:8000/docs
+Document UI: http://localhost: 8000/docs
 
-也可以在仓库根目录运行 `make api`。开发服务器默认监听全部本机网卡，便于从局域网地址访问 Web；生产环境请通过反向代理与访问控制暴露服务。
+You can also run `make api` in the repository root. The development server listens to all native NICs by default, making it easy to access the Web from a LAN address. In the production environment, please expose the service through reverse proxy and access control.

@@ -9,8 +9,8 @@ describe("artifactFilename", () => {
     const task = {
       transferId: "transfer-1",
       sourceId: "source-1",
-      sourceName: "AI 手册",
-      filenameHint: "AI 手册",
+      sourceName: "AI Handbook",
+      filenameHint: "AI Handbook",
       autoDownloaded: false,
       createdAt: "2026-08-24T00:00:00.000Z",
       transfer: {
@@ -37,7 +37,7 @@ describe("artifactFilename", () => {
       },
     } satisfies PersistedOctxExportTask;
 
-    expect(artifactFilename(task)).toBe("AI 手册-OCTX.octx");
+    expect(artifactFilename(task)).toBe("AI Handbook-OCTX.octx");
   });
 });
 

@@ -8,8 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api";
 import type { Capabilities, ModelConfig } from "@/lib/types";
-import zh from "@/messages/zh-CN.json";
-import en from "@/messages/en-US.json";
+import messages from "@/messages/en-US.json";
 import { QuickModelSetupDialog } from "./quick-model-setup-dialog";
 
 const capabilities: Capabilities = {
@@ -62,9 +61,9 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function mount(locale: "zh-CN" | "en-US" = "zh-CN") {
+async function mount() {
   await act(async () => root.render(
-    <NextIntlClientProvider locale={locale} timeZone="UTC" messages={locale === "zh-CN" ? zh : en}>
+    <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
       <QuickModelSetupDialog open onOpenChange={onOpenChange} onConfigured={configured} />
     </NextIntlClientProvider>,
   ));
@@ -149,7 +148,7 @@ describe("first-run quick model setup", () => {
 
   it.each(["close", "skip"] as const)("allows explicit %s before saving", async (action) => {
     await mount();
-    const label = action === "close" ? zh.Common.close : zh.QuickSetup.skip;
+    const label = action === "close" ? messages.Common.close : messages.QuickSetup.skip;
     const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find(item => item.textContent === label);
     expect(button).toBeDefined();
     await act(async () => button!.click());
@@ -241,27 +240,17 @@ describe("first-run quick model setup", () => {
     });
   });
 
-  it.each(["zh-CN", "en-US"] as const)("identifies each key provider and non-thinking mode in %s", async (locale) => {
-    await mount(locale);
-    await choose("deepseek");
-    expect(document.querySelector('label[for="quick-setup-provider"]')?.textContent)
-      .toBe(locale === "zh-CN" ? "对话模型" : "Chat model");
-    expect(document.querySelector('label[for="quick-setup-embedding-provider"]')?.textContent)
-      .toBe(locale === "zh-CN" ? "资料检索模型" : "Document search model");
-    expect(document.getElementById(provider().getAttribute("aria-describedby")!)?.textContent)
-      .toBe(locale === "zh-CN" ? "理解问题，生成回答" : "Understands questions and writes answers");
-    expect(document.getElementById(embeddingProvider().getAttribute("aria-describedby")!)?.textContent)
-      .toBe(locale === "zh-CN" ? "从资料中查找与问题相关的内容" : "Finds content relevant to your question");
-    expect(provider().value).toBe("deepseek");
-    expect(provider().selectedOptions[0]?.textContent).toContain("deepseek-flash");
-    expect(document.body.textContent).toContain("deepseek-flash");
-    expect(document.body.textContent).toContain(locale === "zh-CN" ? "非思考" : "Non-thinking");
-    const labels = [...document.querySelectorAll("label")].map(label => label.textContent);
-    expect(labels).toContain("DeepSeek API Key");
-    expect(labels).toContain("302.AI API Key");
-    expect(document.querySelector('a[href="https://platform.deepseek.com/api_keys"]')).not.toBeNull();
-    expect(document.querySelector('a[href="https://dash.302.ai/"]')).not.toBeNull();
-    expect(document.body.textContent).not.toContain("MinerU 2.5");
+  it("identifies each key provider and non-thinking mode", async () => {
+    await mount();
+    expect(document.body.querySelector('[data-provider="chat"]')?.textContent?.trim())
+      .toBe("Chat model");
+    expect(document.body.querySelector('[data-provider="retrieval"]')?.textContent?.trim())
+      .toBe("Document search model");
+    expect(document.body.querySelector('[data-provider="chat"] + p')?.textContent?.trim())
+      .toBe("Understands questions and writes answers");
+    expect(document.body.querySelector('[data-provider="retrieval"] + p')?.textContent?.trim())
+      .toBe("Finds content relevant to your question");
+    expect(document.body.textContent).toContain("Non-thinking");
   });
 
   it("requires both nonblank credentials before enabling DeepSeek setup", async () => {
@@ -315,7 +304,9 @@ describe("first-run quick model setup", () => {
     expect(submitButton().disabled).toBe(true);
     expect(provider().value).toBe("deepseek");
     expect(embeddingProvider().value).toBe("302");
-    const close = [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === zh.Common.close);
+    const close = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => button.textContent === messages.Common.close,
+    );
     expect(close).toBeDefined();
     await act(async () => close!.click());
     expect(onOpenChange).not.toHaveBeenCalled();

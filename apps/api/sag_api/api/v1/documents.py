@@ -299,8 +299,8 @@ async def get_parsed(
     document = await get_public_document(session, source, document_id)
     if not document.has_publication:
         if document.status == DocumentStatus.FAILED:
-            raise ConflictError(document.error or "文档解析失败，暂无解析内容")
-        raise ConflictError("文档尚未解析完成")
+            raise ConflictError(document.error or "Document parsing failed; no parsed content available")
+        raise ConflictError("Document parsing is not complete yet")
     if not document.sag_source_id:
         raise NotFoundError("解析内容不存在，请重新处理文档")
 

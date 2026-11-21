@@ -116,9 +116,9 @@ export interface Doc {
   total_chunks?: number | null;
   token_usage: number;
   error: string | null;
-  /** 失败责任层（api / llm / engine / storage / network），仅失败时有值。 */
+  /** Fault layer on failure (api / llm / engine / storage / network); set only when failed. */
   error_layer?: string | null;
-  /** 失败链路环节（parse / load / extract / persist 等），仅失败时有值。 */
+  /** Pipeline stage on failure (parse / load / extract / persist, etc.); set only when failed. */
   error_stage?: string | null;
   parser_provider?: ParserProvider | null;
   mineru_provider?: MineruProvider | null;
@@ -203,7 +203,7 @@ export interface Binding {
   config: Record<string, unknown>;
 }
 
-export type ModelProviderId = "openai" | "anthropic" | "gemini" | "responses";
+export type ModelProviderId = "openai" | "openrouter" | "anthropic" | "gemini" | "responses";
 export type ResponsesProviderId = "openai" | "azure" | "bedrock_runtime" | "bedrock_mantle";
 
 export interface ModelProviderSpec {
@@ -217,6 +217,22 @@ export interface ModelProviderSpec {
   temperature_configurable: boolean;
   can_reuse_embedding_credentials: boolean;
   api_key_placeholder: string;
+  suggested_models?: string[];
+  default_embedding_model?: string | null;
+}
+
+export interface OpenRouterModelOption {
+  id: string;
+  name: string;
+  vendor: string;
+  context_length: number | null;
+}
+
+export interface OpenRouterModelsResponse {
+  models: OpenRouterModelOption[];
+  vendors: string[];
+  total: number;
+  matched: number;
 }
 
 export type MinerUProvider = "302" | "official";

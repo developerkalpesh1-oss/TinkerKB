@@ -56,7 +56,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-// 图谱视图较重，按需加载。
+// Graph view is heavy; load on demand.
 const SearchGraph = dynamic(() => import("@/components/features/search-graph"), {
   ssr: false,
   loading: () => <Skeleton className="h-[560px] rounded-lg" />,
@@ -126,7 +126,8 @@ export function SearchPanel({
   const { open } = useDetailPanel();
   const [mentionOpen, setMentionOpen] = React.useState(false);
   const [mentionIndex, setMentionIndex] = React.useState(0);
-  const [view, setView] = React.useState<"list" | "graph">("graph");
+  // Default to list so the graph chunk stays deferred until the user asks for it.
+  const [view, setView] = React.useState<"list" | "graph">("list");
   const [resultSort, setResultSort] = React.useState<SearchResultSort>("relevance");
   const [compact, setCompact] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -180,7 +181,13 @@ export function SearchPanel({
   }, [activitySourceIds, search.activity]);
 
   React.useEffect(() => {
-    if (showRecentActivity) void search.ensureActivity(activitySourceIds);
+    // Only fetch activity when that tab is visible — avoids a search-page waterfall.
+    if (showRecentActivity && contentView === "activity") {
+      void search.ensureActivity(activitySourceIds);
+    }
+  }, [activityScopeKey, activitySourceIds, contentView, search, showRecentActivity]);
+
+  React.useEffect(() => {
     const seedQuery = initialQuery.trim();
     const hydrationKey = `${seedQuery}\u0000${initialSourceId ?? ""}`;
     if (hydrationKeyRef.current === hydrationKey) {
@@ -215,11 +222,9 @@ export function SearchPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     active,
-    activityScopeKey,
     initialQuery,
     initialSourceId,
     saveInitialExploration,
-    showRecentActivity,
   ]);
 
   React.useEffect(() => {
@@ -332,41 +337,48 @@ export function SearchPanel({
       data-compact={compact || undefined}
       className={cn(
         "flex h-full min-h-0 w-full flex-col overflow-y-auto [scrollbar-gutter:stable]",
-        compact ? "gap-3 p-3" : "gap-6 p-6",
+        compact ? "gap-3 p-3" : "gap-6 p-4 md:p-6",
         graphViewActive && "h-full min-h-0 overflow-hidden",
         className,
       )}
     >
-      <form onSubmit={run} className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-2">
+      <div
+        className={cn(
+          "flex w-full flex-col gap-6",
+          !compact && "tk-ambient-panel p-4 sm:p-5",
+          graphViewActive && "min-h-0 flex-1 overflow-hidden",
+        )}
+      >
+      <form onSubmit={run} className="flex w-full shrink-0 flex-col gap-2">
         <div className="flex w-full items-center gap-2">
           <div className="relative flex-1">
             <div
               className={cn(
-                "flex min-h-11 items-center gap-1 rounded-lg border border-input bg-card py-1.5 pl-10 pr-2 shadow-soft transition-[border-color,box-shadow]",
-                "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25",
+                "flex min-h-12 items-center gap-1 rounded-2xl border border-[#E5E7EB] bg-card/95 py-1.5 pl-10 pr-2 shadow-lift transition-[border-color,box-shadow] dark:border-border",
+                "focus-within:border-primary/30 focus-within:shadow-lift focus-within:ring-2 focus-within:ring-ring/25",
               )}
             >
               <button
                 type="submit"
                 aria-label={t("search")}
                 disabled={!search.query.trim() || search.busy}
-                className="absolute left-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+                className="absolute left-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
               >
                 <SearchIcon className="size-4" />
               </button>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                 {search.scoped.map((sc) => (
                   <span
                     key={sc.id}
-                    className="inline-flex max-w-[min(100%,12rem)] items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
+                    className="inline-flex max-w-[min(100%,12rem)] items-center gap-1 rounded-full border border-primary/10 bg-[hsl(var(--tk-lavender))] px-2 py-0.5 text-xs font-medium text-secondary-foreground dark:bg-secondary"
                   >
-                    <Library className="size-3 shrink-0" />
+                    <Library className="size-3 shrink-0 text-primary" />
                     <span className="truncate">{sc.name}</span>
                     <button
                       type="button"
                       aria-label={t("removeSource", { name: sc.name })}
                       onClick={() => search.removeSource(sc.id)}
-                      className="rounded-sm text-primary/70 hover:bg-primary/15 hover:text-primary"
+                      className="rounded-full text-primary/70 hover:bg-primary/15 hover:text-primary"
                     >
                       <X className="size-2.5" />
                     </button>
@@ -444,11 +456,11 @@ export function SearchPanel({
             </div>
             {mentionOpen && (
               <div className="absolute left-0 top-full z-20 mt-2 w-full">
-                <div className="overflow-hidden rounded-lg border bg-card shadow-lift">
-                  <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+                <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-card shadow-lift dark:border-border">
+                  <div className="border-b border-[#E5E7EB] px-3 py-2 text-xs font-medium text-muted-foreground dark:border-border">
                     {t("knowledgeScope")}
                   </div>
-                  <div className="max-h-64 overflow-y-auto p-1" role="listbox">
+                  <div className="max-h-64 overflow-y-auto p-1.5" role="listbox">
                     {filteredSources.length === 0 ? (
                       <p className="px-3 py-5 text-center text-sm text-muted-foreground">{t("noMatchingSources")}</p>
                     ) : (
@@ -465,8 +477,8 @@ export function SearchPanel({
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => chooseSource(s)}
                             className={cn(
-                              "flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none transition-colors",
-                              active && "bg-muted text-foreground",
+                              "flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-sm outline-none transition-colors",
+                              active && "bg-[hsl(var(--tk-lavender))] text-foreground dark:bg-muted",
                             )}
                           >
                             <Library className="size-3.5 shrink-0 text-muted-foreground" />
@@ -489,7 +501,7 @@ export function SearchPanel({
                 onSearchCancel?.();
                 onCancel?.();
               }}
-              className="shrink-0 rounded-md px-2 py-1.5 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-full px-3 py-1.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("cancel")}
             </button>
@@ -498,7 +510,7 @@ export function SearchPanel({
       </form>
 
       {showRecentActivity && showContentSwitcher && (
-        <div className="mx-auto flex w-full max-w-3xl items-center px-1">
+        <div className="flex w-full items-center px-1">
           <ToggleGroup
             type="single"
             variant="outline"
@@ -530,16 +542,14 @@ export function SearchPanel({
       )}
 
       {contentView === "results" && search.busy && search.result === null ? (
-        <div className="mx-auto w-full max-w-3xl">
+        <div className="w-full">
           <SearchScanning />
         </div>
       ) : contentView === "results" && search.result !== null ? (
         <div
           className={cn(
             "flex w-full flex-col gap-2",
-            activeView === "graph" && search.result.events.length > 0
-              ? "mx-auto min-h-0 max-w-[1200px] flex-1"
-              : "mx-auto max-w-3xl",
+            activeView === "graph" && search.result.events.length > 0 && "min-h-0 flex-1",
           )}
         >
           <RetrievalStatus stats={search.result.stats} requestedStrategy={search.lastStrategy} />
@@ -547,7 +557,7 @@ export function SearchPanel({
             <h2 className="flex items-center gap-2 text-sm font-medium">
               {t("results")}
               <span
-                className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground"
+                className="inline-flex items-center rounded-full border border-primary/10 bg-[hsl(var(--tk-lavender))] px-2 py-0.5 text-[11px] font-medium text-secondary-foreground dark:bg-secondary"
               >
                 {searchStrategies(
                   getSearchStrategy(search.busy ? search.strategy : search.lastStrategy).labelKey,
@@ -624,14 +634,14 @@ export function SearchPanel({
           {search.error && (
             <div
               role="alert"
-              className="flex items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/[0.04] px-3 py-2 text-xs text-destructive"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/25 bg-destructive/[0.04] px-3.5 py-2.5 text-xs text-destructive shadow-soft"
             >
               <span className="min-w-0">{t("loadMoreFailed", { error: search.error })}</span>
               {search.canLoadMore && (
                 <button
                   type="button"
                   onClick={() => void loadMore()}
-                  className="shrink-0 rounded-md border border-destructive/25 px-2 py-1 font-medium outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring"
+                  className="shrink-0 rounded-full border border-destructive/25 px-2.5 py-1 font-medium outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t("retry")}
                 </button>
@@ -666,7 +676,7 @@ export function SearchPanel({
                     type="button"
                     onClick={() => void loadMore()}
                     disabled={!search.canLoadMore}
-                    className="rounded-full border bg-card px-4 py-1.5 text-xs text-muted-foreground shadow-soft outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    className="rounded-full border border-[#E5E7EB] bg-card px-4 py-1.5 text-xs text-muted-foreground shadow-soft outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 dark:border-border"
                   >
                     {search.busy ? t("loading") : t("showMoreResults")}
                   </button>
@@ -676,7 +686,7 @@ export function SearchPanel({
           )}
         </div>
       ) : contentView === "results" && search.error ? (
-        <div className="mx-auto w-full max-w-3xl">
+        <div className="w-full">
           <EmptyState
             icon={SearchIcon}
             title={t("incomplete")}
@@ -685,7 +695,7 @@ export function SearchPanel({
               <button
                 type="button"
                 onClick={() => void run()}
-                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-full bg-tk-gradient px-4 py-1.5 text-sm font-semibold text-primary-foreground shadow-soft outline-none hover:brightness-[1.04] hover:shadow-lift focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t("searchAgain")}
               </button>
@@ -693,7 +703,7 @@ export function SearchPanel({
           />
         </div>
       ) : contentView === "history" ? (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+        <div className="flex w-full flex-col gap-3">
           <SearchHistoryList
             queries={search.history}
             compact={compact}
@@ -706,7 +716,7 @@ export function SearchPanel({
           />
         </div>
       ) : contentView === "activity" && showRecentActivity ? (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+        <div className="flex w-full flex-col gap-3">
           <ActivityTimeline
             items={scopedActivity}
             compact={compact}
@@ -715,7 +725,7 @@ export function SearchPanel({
           />
         </div>
       ) : (
-        <div className="mx-auto flex w-full max-w-3xl flex-1 items-center justify-center px-6 text-center">
+        <div className="flex w-full flex-1 items-center justify-center px-6 text-center">
           <div>
             <SearchIcon className="mx-auto size-6 text-muted-foreground/55" />
             <p className="mt-2 text-sm font-medium">{t("startTitle")}</p>
@@ -725,6 +735,7 @@ export function SearchPanel({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

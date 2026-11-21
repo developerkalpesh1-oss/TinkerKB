@@ -187,7 +187,7 @@ def _connection_payload(state: DshIntegrationState) -> dict[str, object]:
 
     return {
         "schemaVersion": 1,
-        "name": "SAG 知识库",
+        "name": "TinkerKB Knowledge",
         "apiUrl": f"{settings.dsh_public_url}/api/v1",
         "mcpUrl": f"{settings.dsh_public_url}/mcp/",
         "accessToken": state.token,

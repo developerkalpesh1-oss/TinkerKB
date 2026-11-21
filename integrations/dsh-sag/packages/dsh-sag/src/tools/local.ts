@@ -5,7 +5,7 @@ import type { SagConnectionDescriptor, SagCapabilityDescriptor } from '../connec
 import { SagApiError } from '../local/api-client.js'
 import type { SagGateway } from '../local/gateway.js'
 
-export const SAG_NOT_FOUND_MESSAGE = `没有发现正在运行的 SAG。请先启动 SAG 后重试；也可运行 ${SAG_SETUP_COMMAND} 重新发现。`
+export const SAG_NOT_FOUND_MESSAGE = `No running SAG was found. Start SAG and try again, or run ${SAG_SETUP_COMMAND} to rediscover.`
 
 export interface LocalConnection {
   readonly descriptor: SagConnectionDescriptor
@@ -44,11 +44,11 @@ function connectionError(report: SagConnectionReport): Error {
     case 'not-found':
       return new Error(SAG_NOT_FOUND_MESSAGE)
     case 'unreachable':
-      return new Error(`SAG 已发现但当前无法连接。请确认 SAG 正在运行，然后重试或运行 ${SAG_DOCTOR_COMMAND}。`)
+      return new Error(`SAG was discovered but cannot be reached. Confirm SAG is running, then retry or run ${SAG_DOCTOR_COMMAND}.`)
     case 'incompatible':
-      return new Error(`当前 SAG 版本与 dsh-sag 不兼容。请升级 SAG，然后运行 ${SAG_DOCTOR_COMMAND}。`)
+      return new Error(`This SAG version is incompatible with dsh-sag. Upgrade SAG, then run ${SAG_DOCTOR_COMMAND}.`)
     case 'ready':
-      return new Error(`SAG 连接缺少必要信息。请运行 ${SAG_SETUP_COMMAND} 重新配置。`)
+      return new Error(`The SAG connection is missing required information. Run ${SAG_SETUP_COMMAND} to reconfigure.`)
   }
 }
 
@@ -59,7 +59,7 @@ export async function connectLocal(manager: ConnectionManager, signal: AbortSign
     report = await manager.ensureConnected(signal)
   } catch {
     if (signal.aborted) throw signal.reason
-    throw new Error(`无法检查 SAG 连接。请确认 SAG 正在运行，然后重试或运行 ${SAG_DOCTOR_COMMAND}。`)
+    throw new Error(`Could not check the SAG connection. Confirm SAG is running, then retry or run ${SAG_DOCTOR_COMMAND}.`)
   }
   if (report.status !== 'ready' || report.descriptor === undefined || report.gateway === undefined || report.capabilities === undefined) {
     throw connectionError(report)
@@ -106,7 +106,7 @@ export async function localOperation<T>(
     if (signal.aborted) throw signal.reason
     if (error instanceof LocalToolInputError || error instanceof FsError) throw error
     if (error instanceof SagApiError) throw publicApiError(error, connection.descriptor.accessToken)
-    throw new Error(`SAG 连接已中断或返回了不兼容的数据。请确认 SAG 正在运行，然后重试或运行 ${SAG_DOCTOR_COMMAND}。`)
+    throw new Error(`The SAG connection was interrupted or returned incompatible data. Confirm SAG is running, then retry or run ${SAG_DOCTOR_COMMAND}.`)
   }
 }
 
@@ -125,15 +125,15 @@ export async function selectSource(
     if (descriptorDefault) return descriptorDefault
   }
   if (!connection.capabilities.capabilities.includes('sources.list')) {
-    localInputError('当前 SAG 未提供 sources.list，且没有默认知识库。请为此操作明确指定 source_id。')
+    localInputError('This SAG does not provide sources.list and has no default knowledge base. Specify source_id for this operation.')
   }
   const sources = await connection.gateway.listSources(signal)
   if (sources.length === 1) return sources[0]!.id
   if (sources.length === 0) {
-    localInputError('SAG 中还没有知识库。请先用 sag_create_source 创建一个知识库。')
+    localInputError('SAG has no knowledge bases yet. Create one with sag_create_source first.')
   }
-  const choices = sources.map(source => `${source.id} (${source.name})`).join('、')
-  localInputError(`发现多个知识库且未设置默认项，请指定知识库 source_id。可选知识库：${choices}`)
+  const choices = sources.map(source => `${source.id} (${source.name})`).join(', ')
+  localInputError(`Multiple knowledge bases exist with no default configured. Specify source_id. Available: ${choices}`)
 }
 
 export function jsonRender(value: unknown) {

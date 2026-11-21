@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-/** 助手设定 —— 默认 agent 的名字 / 头像 / 开场白 / 系统提示。 */
+/** Assistant settings — default agent name, avatar, greeting, and system prompt. */
 export function AgentSettingsCard({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("AgentSettings");
   const { agent, replaceAgent } = useApp();

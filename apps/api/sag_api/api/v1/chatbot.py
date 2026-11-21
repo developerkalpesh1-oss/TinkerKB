@@ -133,7 +133,7 @@ async def test_config(body: TestDraft, _user: Annotated[object, Depends(get_curr
         try:
             if body.target == "llm":
                 await QueryLLM(snapshot.settings).complete([{"role": "user", "content": "ping"}])
-                message = f"连接成功 · {snapshot.settings.llm_provider} / {snapshot.settings.llm_model}"
+                message = f"Connected · {snapshot.settings.llm_provider} / {snapshot.settings.llm_model}"
             else:
                 adapter = rt.ScopedAdapter(snapshot.adapter("embedding"), "embedding")
                 vector = await adapter.generate("ping")

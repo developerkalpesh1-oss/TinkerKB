@@ -13,7 +13,6 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // shadcn 标准
         background: c("--background"),
         foreground: c("--foreground"),
         card: { DEFAULT: c("--card"), foreground: c("--card-foreground") },
@@ -26,8 +25,6 @@ const config: Config = {
         border: c("--border"),
         input: c("--input"),
         ring: c("--ring"),
-
-        // shadcn sidebar 组件令牌
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -45,23 +42,31 @@ const config: Config = {
           4: "hsl(var(--chart-4))",
           5: "hsl(var(--chart-5))",
         },
-
-        // 状态色（成功态；danger 用标准 destructive）
         success: c("--success"),
+        tk: {
+          violet: c("--tk-violet"),
+          "violet-deep": c("--tk-violet-deep"),
+          lavender: c("--tk-lavender"),
+          sky: c("--tk-sky"),
+          mint: c("--tk-mint"),
+          amber: c("--tk-amber"),
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
+        display: ["var(--font-display)"],
         mono: ["var(--font-mono)"],
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 8px)",
+        xl: "calc(var(--radius) + 4px)",
+        "2xl": "calc(var(--radius) + 8px)",
       },
       boxShadow: {
-        // 极轻，边框优先（Notion/Codex）
-        soft: "0 1px 2px 0 rgb(9 9 11 / 0.05), 0 1px 1px -0.5px rgb(9 9 11 / 0.04)",
-        lift: "0 10px 30px -12px rgb(9 9 11 / 0.18), 0 3px 8px -3px rgb(9 9 11 / 0.08)",
+        soft: "var(--shadow-soft)",
+        lift: "var(--shadow-lift)",
       },
       transitionTimingFunction: {
         smooth: "cubic-bezier(0.2, 0, 0, 1)",

@@ -38,7 +38,7 @@ class Thread(IDMixin, TimestampMixin, Base):
     __tablename__ = "threads"
 
     agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"), index=True)
-    title: Mapped[str] = mapped_column(String(300), default="新会话")
+    title: Mapped[str] = mapped_column(String(300), default="New chat")
     archived: Mapped[bool] = mapped_column(default=False, index=True)
 
 

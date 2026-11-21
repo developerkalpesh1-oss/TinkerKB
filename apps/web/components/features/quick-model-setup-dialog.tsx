@@ -157,7 +157,7 @@ export function QuickModelSetupDialog({
         <form onSubmit={submit}>
           <DialogHeader className="px-6 pb-4 pt-5 pr-12">
             <div className="flex items-center gap-3">
-              <div className="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted/50 text-foreground">
+              <div className="grid size-8 shrink-0 place-items-center rounded-xl border border-border/80 bg-secondary text-secondary-foreground">
                 <KeyRound className="size-4" />
               </div>
               <DialogTitle>{t("title")}</DialogTitle>
@@ -227,7 +227,7 @@ export function QuickModelSetupDialog({
                       onChange={(event) => field.onSelect(event.target.value)}
                       disabled={saving}
                       aria-describedby={`${field.id}-purpose`}
-                      className="h-10 w-full min-w-0 appearance-none rounded-md border border-input bg-background py-2 pl-3 pr-9 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-10 w-full min-w-0 appearance-none rounded-xl border border-input bg-card py-2 pl-3 pr-9 text-sm shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {field.options.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>

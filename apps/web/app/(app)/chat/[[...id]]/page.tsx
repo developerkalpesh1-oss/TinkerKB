@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useParams, usePathname } from "next/navigation";
 
@@ -11,10 +12,39 @@ import {
   useConversationRuntime,
   useConversationSession,
 } from "@/components/features/chat/conversation-provider";
-import { ConversationPanel } from "@/components/features/chat/conversation-panel";
+import { HeroAiArt } from "@/components/features/hero-ai-art";
 import { PetHeadAvatar } from "@/components/features/pet-head-avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 
-/** 对话主入口；会话数据与迷你问答共享，仅保留完整工作台外壳。 */
+const ConversationPanel = dynamic(
+  () =>
+    import("@/components/features/chat/conversation-panel").then((module) => ({
+      default: module.ConversationPanel,
+    })),
+  {
+    ssr: false,
+    loading: () => <ChatPanelSkeleton />,
+  },
+);
+
+function ChatPanelSkeleton() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4 p-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-4">
+        <Skeleton className="mx-auto h-10 w-48 rounded-full" />
+        <Skeleton className="mx-auto h-4 w-72" />
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
+        </div>
+      </div>
+      <Skeleton className="mx-auto h-14 w-full max-w-3xl rounded-2xl" />
+    </div>
+  );
+}
+
+/** Chat entry; shares conversation data with mini Q&A while keeping the full workbench shell. */
 export default function ChatPage() {
   const t = useTranslations("ChatPage");
   const { id } = useParams<{ id?: string | string[] }>();
@@ -48,7 +78,7 @@ export default function ChatPage() {
     if (runtime.getIndexSnapshot().activeSessionId !== sessionId) return;
     const nextPath = `/chat/${threadId}`;
     if (window.location.pathname === nextPath) return;
-    // 不触发路由卸载，确保创建线程后的流式回答持续由同一 runtime 托管。
+    // Avoid route unmount so streaming after thread creation stays on the same runtime.
     window.history.replaceState(window.history.state, "", nextPath);
     window.dispatchEvent(new Event("sag:pathchange"));
   }, [routeThreadId, runtime, sessionId, session?.threadId]);
@@ -58,12 +88,11 @@ export default function ChatPage() {
     () => <PetHeadAvatar face={glyph} size="sm" className="mt-0.5" />,
     [glyph],
   );
-  const heroNode = React.useMemo(
-    () => <PetHeadAvatar face={glyph} size="lg" />,
-    [glyph],
-  );
+  const heroNode = React.useMemo(() => <HeroAiArt />, []);
 
-  if (!agent || !sessionId || !session) return null;
+  if (!agent || !sessionId || !session) {
+    return <ChatPanelSkeleton />;
+  }
 
   return (
     <div className="h-full min-h-0">
@@ -73,13 +102,13 @@ export default function ChatPage() {
         active={appMode === "normal"}
         avatarNode={avatarNode}
         heroNode={heroNode}
-        emptyTitle={agent.name}
+        emptyTitle={t("emptyTitle", { name: agent.name })}
         suggestions={[
           t("suggestionSummary"),
           t("suggestionConclusions"),
           t("suggestionTimeline"),
         ]}
-        emptyHint={agent.persona?.greeting || t("emptyHint")}
+        emptyHint={t("emptyHint")}
         placeholder={t("placeholder", { name: agent.name })}
       />
     </div>

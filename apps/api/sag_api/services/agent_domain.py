@@ -339,8 +339,8 @@ async def update_thread(
     return thread
 
 
-async def create_thread(session: AsyncSession, agent: Agent, title: str = "新会话") -> Thread:
-    thread = Thread(agent_id=agent.id, title=title or "新会话")
+async def create_thread(session: AsyncSession, agent: Agent, title: str = "New chat") -> Thread:
+    thread = Thread(agent_id=agent.id, title=title or "New chat")
     session.add(thread)
     await session.commit()
     await session.refresh(thread)

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { api, ApiError } from "@/lib/api";
 import { isSourceDeleting } from "@/lib/source-activity";
+import { loadSourcesSession } from "@/lib/sources-session-cache";
 import type { SearchStrategy } from "@/lib/retrieval-config";
 import type { ActivityItem, SearchResponse, Source } from "@/lib/types";
 import {
@@ -165,8 +166,8 @@ export function SearchProvider({
 }: {
   defaultStrategy: SearchStrategy;
   /**
-   * 后端 capabilities.search_strategies_disabled;某个策略被下线后,
-   * 若当前选中的正好落在这里,就静默回退到 defaultStrategy。
+   * Backend `capabilities.search_strategies_disabled`: when a strategy is retired,
+   * silently fall back to `defaultStrategy` if the current selection is disabled.
    */
   disabledMap?: Partial<
     Record<SearchStrategy, { reason: string; message: string }>
@@ -283,8 +284,7 @@ export function SearchProvider({
   const ensureSources = React.useCallback(async () => {
     if (sourcesLoadedRef.current) return stateRef.current.sources;
     if (!sourcesPromiseRef.current) {
-      sourcesPromiseRef.current = api
-        .listSources()
+      sourcesPromiseRef.current = loadSourcesSession()
         .then((allSources) => {
           const sources = allSources.filter((source) => !isSourceDeleting(source));
           sourcesLoadedRef.current = true;
@@ -498,8 +498,8 @@ export function SearchProvider({
     setState((current) => ({ ...current, strategy }));
   }, []);
 
-  // capabilities 变化后,如果当前选中的策略已被后端标记为不可用,
-  // 静默回退到 defaultStrategy,避免用户点击「检索」时才收到 422。
+  // When capabilities change, fall back if the selected strategy was disabled server-side,
+  // instead of waiting for a 422 on search.
   React.useEffect(() => {
     if (!disabledMap) return;
     setState((current) => {

@@ -38,7 +38,7 @@ export function setPetPresence(presence: PetPresence) {
   window.dispatchEvent(new Event(PET_PRESENCE_EVENT));
 }
 
-/** 常驻时在正常模式保留；探索模式始终显示宠物。 */
+/** Keep the pet in normal mode when pinned; always show it in explore mode. */
 export function usePetPresence(): [PetPresence, (presence: PetPresence) => void] {
   const presence = React.useSyncExternalStore(
     subscribePetPresence,

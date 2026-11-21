@@ -1,6 +1,6 @@
-"""离线检索评测:同一 golden 集在多个策略下跑,产出 recall/nDCG/latency 对照。
+"""Offline retrieval eval: run one golden set across strategies; report recall/nDCG/latency.
 
-用法示例:
+Example:
     uv run python scripts/eval_retrieval.py \\
         --fixture tests/fixtures/golden_queries.yaml \\
         --strategies vector,multi_es_fast \\
@@ -8,13 +8,13 @@
         --judge on \\
         --out /tmp/eval_report.json
 
-`--mode`:
-    raw      仅跑引擎裸召回(engine_manager.search_many),不走 rerank/词法融合。
-    full     跑完整 retrieve_relevant_sections 流水线(rerank + 词法 + 隐藏过滤)。
-    both     两个都跑,产出两份对照。汇报里推荐 both。
+``--mode``:
+    raw   engine recall only (``engine_manager.search_many``), no rerank/lexical fusion.
+    full  full ``retrieve_relevant_sections`` pipeline (rerank + lexical + hidden filter).
+    both  run both for side-by-side comparison (recommended for reports).
 
-引擎和数据来自当前 sag_api 的实际配置(DATABASE_URL、vector provider 等)。
-本脚本从 SessionLocal 直接读 Source,不启 HTTP 服务。
+Uses live ``sag_api`` settings (``DATABASE_URL``, vector provider, etc.).
+Reads ``Source`` rows via ``SessionLocal``; no HTTP server.
 """
 
 from __future__ import annotations
@@ -30,13 +30,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-# 允许从 apps/api/scripts 目录直接执行:把仓库根塞进 sys.path。
 _HERE = Path(__file__).resolve()
 _APP_ROOT = _HERE.parent.parent  # apps/api
 if str(_APP_ROOT) not in sys.path:
     sys.path.insert(0, str(_APP_ROOT))
 
-import yaml  # noqa: E402  # 在 sys.path 调整后导入,IDE 提示可忽略
+import yaml  # noqa: E402
 
 from sag_api.core.config import settings  # noqa: E402
 from sag_api.core.db import SessionLocal  # noqa: E402
@@ -128,7 +127,7 @@ async def _run_raw(
     query: str,
     strategy: str,
 ) -> tuple[SearchOutcome, float]:
-    """裸引擎召回:走 search_many,不做 rerank/词法融合。"""
+    """Raw engine recall via search_many (no rerank/lexical fusion)."""
     targets = [(src.sag_source_config_id, src) for src in sources]
     start = time.perf_counter()
     outcome = await engine_manager.search_many(
@@ -146,7 +145,7 @@ async def _run_full(
     query: str,
     strategy: str,
 ) -> tuple[SearchOutcome, float]:
-    """完整链路:含 rerank + 词法 + 隐藏过滤。latency 从 stats.latency_total_ms 读。"""
+    """Full pipeline with rerank, lexical, and hidden filter; latency from stats.latency_total_ms."""
     start = time.perf_counter()
     outcome = await retrieve_relevant_sections(
         engine_manager,
@@ -184,7 +183,7 @@ async def _one_case_run(
                 mrr_at_10=None,
                 ndcg_at_10=None,
                 engine_stats={},
-                error=f"scope 里的 source_id 都不在库里({case.source_ids})",
+                error=f"no scope source_id in database ({case.source_ids})",
             )
     else:
         sources = all_sources
@@ -225,7 +224,7 @@ async def _one_case_run(
 
 
 def _aggregate(metrics: list[OneRunMetrics]) -> dict[str, Any]:
-    """按 strategy+mode 聚合到平均指标,便于汇报直接引用。"""
+    """Aggregate mean metrics by strategy+mode for reporting."""
     grouped: dict[tuple[str, str], list[OneRunMetrics]] = {}
     for metric in metrics:
         grouped.setdefault((metric.strategy, metric.mode), []).append(metric)
@@ -274,7 +273,7 @@ async def _run_judge(
     strategies: list[str],
     mode: str,
 ) -> list[dict[str, Any]]:
-    """在每条 case 里 pairwise 打分。多于两策略时取相邻两两配对。"""
+    """Pairwise score each case; with >2 strategies compare adjacent pairs."""
     if len(strategies) < 2 or not llm.configured:
         return []
 
@@ -290,14 +289,8 @@ async def _run_judge(
         b_metric = record.get(b)
         if not a_metric or not b_metric or a_metric.error or b_metric.error:
             return None
-        # 只把 top-k section 信息通过 hit_chunk_ids 传给 judge 不够——它没有正文。
-        # 因此这里必须重新跑一次拿 sections。避免这次重跑的最简办法:evaluate 期间就把
-        # sections 存到 metric 里。为控制内存,我们在 evaluate 时直接把 sections 存 metric.raw。
-        # 若未存(mode=raw 场景),就跳过。
-        pass  # 见下方 evaluate 主循环的说明。
+        pass
 
-    # 我们没有在 metric 上冗余持有 sections(避免报告体过大),judge 阶段单独再跑一次
-    # 以拿到真实 sections。因为 judge 是可选的、样本量小,这个开销可接受。
     return await _judge_via_replay(llm, cases, strategies, mode)
 
 
@@ -307,8 +300,7 @@ async def _judge_via_replay(
     strategies: list[str],
     mode: str,
 ) -> list[dict[str, Any]]:
-    """re-run 一次拿 sections 后 pairwise 判分。仅在 --judge on 时调用。"""
-    # 惰性 import 以避免上面主循环再度依赖。
+    """Re-run once for sections, then pairwise judge (only when --judge on)."""
     from sag_api.core.db import SessionLocal as _SL
 
     async with _SL() as session:
@@ -365,7 +357,7 @@ async def _judge_via_replay(
 
 
 def _judge_summary(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
-    """汇总 pairwise 胜率,含简单二项检验(近似)。"""
+    """Summarize pairwise win rates with a simple binomial approximation."""
     if not verdicts:
         return {"pairs": []}
     buckets: dict[tuple[str, str, str], dict[str, int]] = {}
@@ -415,17 +407,17 @@ def _judge_summary(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
 async def _amain(args: argparse.Namespace) -> int:
     fixture_path = Path(args.fixture).resolve()
     if not fixture_path.exists():
-        print(f"fixture 不存在: {fixture_path}", file=sys.stderr)
+        print(f"fixture not found: {fixture_path}", file=sys.stderr)
         return 2
 
     cases = _load_fixture(fixture_path)
     if not cases:
-        print("fixture 里没有有效的 case,退出。", file=sys.stderr)
+        print("fixture has no valid cases; exiting.", file=sys.stderr)
         return 2
 
     strategies = [s.strip() for s in args.strategies.split(",") if s.strip()]
     if len(strategies) < 1:
-        print("--strategies 至少要有一个策略", file=sys.stderr)
+        print("--strategies requires at least one strategy", file=sys.stderr)
         return 2
 
     modes = ["raw", "full"] if args.mode == "both" else [args.mode]
@@ -464,7 +456,7 @@ async def _amain(args: argparse.Namespace) -> int:
     if args.judge == "on":
         llm = LLMClient(settings)
         if not llm.configured:
-            print("LLM 未配置,跳过 judge。", file=sys.stderr)
+            print("LLM not configured; skipping judge.", file=sys.stderr)
         else:
             for mode in modes:
                 verdicts.extend(
@@ -504,7 +496,7 @@ async def _amain(args: argparse.Namespace) -> int:
         out_path = Path(args.out).resolve()
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"\n报告已写入 {out_path}")
+        print(f"\nreport written to {out_path}")
     else:
         print("\n===== aggregate =====")
         print(json.dumps(report["aggregate"], ensure_ascii=False, indent=2))
@@ -519,26 +511,26 @@ def main() -> int:
     parser.add_argument(
         "--fixture",
         default="tests/fixtures/golden_queries.yaml",
-        help="golden query 集 YAML 路径,默认相对 apps/api",
+        help="golden query YAML path (default relative to apps/api)",
     )
     parser.add_argument(
         "--strategies",
         default="vector,multi_es_fast",
-        help="逗号分隔的策略名,例:vector,multi_es_fast,multi",
+        help="comma-separated strategies, e.g. vector,multi_es_fast,multi",
     )
     parser.add_argument(
         "--mode",
         default="both",
         choices=["raw", "full", "both"],
-        help="raw=裸引擎召回,full=完整流水线,both=两个都跑",
+        help="raw=engine only, full=pipeline, both=run both",
     )
     parser.add_argument(
         "--judge",
         default="off",
         choices=["on", "off"],
-        help="打开 LLM-as-judge 打分",
+        help="enable LLM-as-judge scoring",
     )
-    parser.add_argument("--out", help="报告 JSON 输出路径;不传就打印到控制台")
+    parser.add_argument("--out", help="report JSON output path; print to stdout if omitted")
     args = parser.parse_args()
     return asyncio.run(_amain(args))
 

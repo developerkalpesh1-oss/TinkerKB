@@ -3,95 +3,114 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────
-   sag 设计令牌 · shadcn 规范中性（zinc）
-   单色、边框优先、亮暗双主题；主操作近黑、强调走中性灰。
+   TinkerKB · Soft violet design system (reference UI)
+   Canvas #F7F8FC · Primary rgb(88,26,225) · Buttons rgb(117,51,221)
+   Soft shadows, 16–24px radii, Inter body type
    ───────────────────────────────────────────────────────── */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --background: 228 33% 98%; /* #f7f8fc / #f8f9fc */
+    --foreground: 230 25% 16%; /* near #1e1f2e */
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 230 25% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 221 83% 53%;
+    --popover-foreground: 230 25% 16%;
+    --primary: 259 79% 49%; /* rgb(88,26,225) deep indigo-violet */
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 215 25% 27%;
-    --input: 215 25% 27%;
-    --ring: 221 83% 53%;
-    --radius: 0rem;
-    --hard-shadow: 4px 4px 0 0 hsl(215 25% 27%);
+    --secondary: 250 70% 96%; /* soft lavender */
+    --secondary-foreground: 259 55% 38%;
+    --muted: 228 24% 95%;
+    --muted-foreground: 225 10% 48%;
+    --accent: 250 72% 95%;
+    --accent-foreground: 259 55% 40%;
+    --destructive: 0 78% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 91%; /* #e5e7eb */
+    --input: 220 13% 91%;
+    --ring: 259 79% 49%;
+    --radius: 1rem; /* 16px; composer/cards use up to 24px */
+    --shadow-soft: 0 1px 2px rgb(30 31 46 / 0.04), 0 10px 28px -14px rgb(88 26 225 / 0.1), 0 8px 24px -12px rgb(30 31 46 / 0.08);
+    --shadow-lift: 0 12px 40px -14px rgb(88 26 225 / 0.28), 0 8px 28px -16px rgb(59 130 246 / 0.16), 0 4px 14px -6px rgb(236 72 153 / 0.1);
+    --tk-violet: 263 72% 53%; /* rgb(117,51,221) button purple */
+    --tk-violet-deep: 259 79% 49%; /* rgb(88,26,225) */
+    --tk-lavender: 250 70% 96%;
+    --tk-sky: 214 95% 68%;
+    --tk-mint: 158 64% 52%;
+    --tk-amber: 38 95% 55%;
+    --tk-mesh-a: 259 100% 96%;
+    --tk-mesh-b: 220 100% 97%;
 
-    --chart-1: 240 6% 20%;
-    --chart-2: 240 5% 42%;
-    --chart-3: 240 5% 58%;
-    --chart-4: 240 5% 72%;
-    --chart-5: 240 5% 84%;
+    --chart-1: 259 79% 49%;
+    --chart-2: 214 95% 68%;
+    --chart-3: 158 64% 52%;
+    --chart-4: 38 95% 55%;
+    --chart-5: 280 70% 65%;
 
-    --sidebar-background: 240 5% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.2%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 240 5.9% 90%;
-    --sidebar-ring: 240 10% 3.9%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 230 20% 28%;
+    --sidebar-primary: 259 79% 49%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 250 70% 96%;
+    --sidebar-accent-foreground: 259 55% 40%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 259 79% 49%;
 
-    /* 状态色 */
-    --success: 142 52% 40%;
+    --success: 158 55% 40%;
 
-    --font-display: var(--font-jbmono), ui-monospace, monospace;
+    --font-display: var(--font-inter), "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", system-ui, sans-serif;
     --font-sans: var(--font-inter), "PingFang SC", "Hiragino Sans GB",
       "Microsoft YaHei", system-ui, sans-serif;
     --font-mono: var(--font-jbmono), "SFMono-Regular", ui-monospace, Menlo, monospace;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 8% 6%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 8% 6%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 240 10% 3.9%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
+    --background: 240 20% 8%;
+    --foreground: 228 30% 96%;
+    --card: 240 18% 11%;
+    --card-foreground: 228 30% 96%;
+    --popover: 240 18% 11%;
+    --popover-foreground: 228 30% 96%;
+    --primary: 263 78% 68%;
+    --primary-foreground: 240 20% 10%;
+    --secondary: 259 30% 18%;
+    --secondary-foreground: 259 70% 90%;
+    --muted: 240 14% 16%;
+    --muted-foreground: 228 12% 65%;
+    --accent: 259 35% 20%;
+    --accent-foreground: 259 80% 88%;
     --destructive: 0 72% 58%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 85%;
-    --input: 0 0% 85%;
-    --ring: 217 91% 60%;
-    --hard-shadow: 4px 4px 0 0 hsl(0 0% 85%);
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 12% 20%;
+    --input: 240 12% 20%;
+    --ring: 263 78% 68%;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px -14px rgb(117 51 221 / 0.2), 0 8px 24px -12px rgb(0 0 0 / 0.45);
+    --shadow-lift: 0 12px 40px -16px rgb(117 51 221 / 0.4), 0 8px 28px -16px rgb(59 130 246 / 0.2), 0 4px 16px -8px rgb(236 72 153 / 0.12);
+    --tk-violet: 263 72% 62%;
+    --tk-violet-deep: 259 79% 58%;
+    --tk-lavender: 259 30% 18%;
+    --tk-sky: 214 90% 70%;
+    --tk-mint: 158 55% 48%;
+    --tk-amber: 38 90% 58%;
+    --tk-mesh-a: 259 35% 14%;
+    --tk-mesh-b: 220 30% 12%;
 
-    --chart-1: 0 0% 92%;
-    --chart-2: 240 5% 74%;
-    --chart-3: 240 5% 58%;
-    --chart-4: 240 4% 44%;
-    --chart-5: 240 4% 32%;
+    --chart-1: 263 78% 68%;
+    --chart-2: 214 90% 70%;
+    --chart-3: 158 55% 48%;
+    --chart-4: 38 90% 58%;
+    --chart-5: 280 65% 68%;
 
-    --sidebar-background: 240 8% 6%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 240 4.9% 83.9%;
+    --sidebar-background: 240 18% 10%;
+    --sidebar-foreground: 228 20% 90%;
+    --sidebar-primary: 263 78% 68%;
+    --sidebar-primary-foreground: 240 20% 10%;
+    --sidebar-accent: 259 30% 18%;
+    --sidebar-accent-foreground: 259 80% 88%;
+    --sidebar-border: 240 12% 18%;
+    --sidebar-ring: 263 78% 68%;
 
-    --success: 142 45% 55%;
+    --success: 158 50% 48%;
   }
 }
 
@@ -105,8 +124,15 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   html {
+    font-size: 15px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+  html,
+  body {
+    height: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 }
 
@@ -114,15 +140,15 @@
   background: hsl(var(--foreground) / 0.12);
 }
 
-/* 细腻滚动条 */
+/* Refined scrollbars */
 ::-webkit-scrollbar {
-  width: 11px;
-  height: 11px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--muted-foreground) / 0.35);
   border-radius: 999px;
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
@@ -131,33 +157,60 @@
 }
 
 @layer utilities {
-  /* 点阵网格底纹，保留给需要结构感的局部页面。 */
+  /* Dot-grid texture for pages that need structural depth. */
   .bg-dot-grid {
     background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
     background-size: 22px 22px;
   }
-  /* 中性星空：多尺度星点与角落轨道，前景闪光由 SpaceBackdrop 承担。 */
+  /* Neutral starfield: multi-scale stars and corner orbits; foreground glints come from SpaceBackdrop. */
   .bg-space-field {
-    --space-bg: hsl(210 20% 97%);
-    --space-line: hsl(214 16% 42% / 0.11);
-    --space-sparkle: hsl(42 72% 42% / 0.84);
-    --space-wash: hsl(44 88% 70% / 0.13);
-    --space-wash-secondary: hsl(42 100% 98% / 0.34);
-    --space-dust-cool: hsl(210 18% 46% / 0.025);
-    --space-dust-warm: hsl(43 52% 48% / 0.035);
-    --space-dust-secondary: hsl(320 12% 50% / 0.018);
+    --space-bg: hsl(var(--background));
+    --space-line: hsl(var(--primary) / 0.1);
+    --space-sparkle: hsl(var(--tk-violet) / 0.45);
+    --space-wash: hsl(var(--tk-mesh-a) / 0.95);
+    --space-wash-secondary: hsl(var(--tk-mesh-b) / 0.9);
+    --space-dust-cool: hsl(var(--tk-violet) / 0.035);
+    --space-dust-warm: hsl(var(--tk-violet-deep) / 0.045);
+    --space-dust-secondary: hsl(214 90% 70% / 0.035);
     --space-galaxy-opacity: 0;
-    --space-cursor-meteor-core: hsl(42 78% 40% / 0.88);
-    --space-cursor-meteor-tail: hsl(42 76% 52% / 0.38);
+    --space-cursor-meteor-core: hsl(var(--tk-violet) / 0.75);
+    --space-cursor-meteor-tail: hsl(var(--tk-violet-deep) / 0.35);
     position: relative;
     isolation: isolate;
     overflow: hidden;
     background-color: var(--space-bg);
     background-image:
-      linear-gradient(118deg, var(--space-wash), transparent 42%),
-      linear-gradient(302deg, var(--space-wash-secondary), transparent 48%);
+      radial-gradient(ellipse 90% 65% at 82% 8%, hsl(259 100% 94% / 0.98), transparent 58%),
+      radial-gradient(ellipse 70% 55% at 8% 78%, hsl(214 100% 95% / 0.92), transparent 55%),
+      radial-gradient(ellipse 55% 45% at 55% 42%, hsl(330 100% 96% / 0.7), transparent 68%),
+      radial-gradient(ellipse 40% 35% at 30% 20%, hsl(var(--tk-lavender) / 0.65), transparent 70%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(var(--tk-lavender) / 0.4));
     background-position: center;
     background-repeat: no-repeat;
+  }
+
+  .tk-ambient-panel {
+    position: relative;
+    isolation: isolate;
+    border-radius: 1.25rem;
+    background:
+      linear-gradient(180deg, hsl(0 0% 100% / 0.92), hsl(0 0% 100% / 0.86)),
+      radial-gradient(ellipse 80% 60% at 90% 0%, hsl(259 100% 96% / 0.9), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 0% 100%, hsl(214 100% 96% / 0.75), transparent 55%),
+      radial-gradient(ellipse 50% 40% at 50% 50%, hsl(330 100% 97% / 0.55), transparent 70%);
+    box-shadow:
+      var(--shadow-soft),
+      0 0 0 1px hsl(var(--border) / 0.85),
+      0 20px 50px -28px rgb(88 26 225 / 0.22),
+      0 12px 36px -24px rgb(59 130 246 / 0.18),
+      0 8px 28px -20px rgb(236 72 153 / 0.12);
+  }
+
+  .dark .tk-ambient-panel {
+    background:
+      linear-gradient(180deg, hsl(240 18% 12% / 0.94), hsl(240 18% 11% / 0.9)),
+      radial-gradient(ellipse 80% 60% at 90% 0%, hsl(259 40% 22% / 0.55), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 0% 100%, hsl(214 40% 18% / 0.4), transparent 55%);
   }
 
   .bg-space-field--deep,
@@ -175,8 +228,8 @@
     --space-cursor-meteor-tail: hsl(210 24% 88% / 0.48);
   }
 
-  /* 探索模式：天空的星点交给 WebGL，底色保留一层静态的空间光场。
-     深色仍是官网式近黑深空；浅色沿用 loading 页的白灰底，只让日光成为轻微点缀。 */
+  /* Explore mode: WebGL paints sky stars; a static space glow remains underneath.
+     Dark theme keeps the marketing near-black void; light theme reuses the loading gray base with subtle daylight. */
   .bg-space-field--void {
     --space-bg: hsl(42 12% 96%);
     background-color: var(--space-bg);
@@ -213,7 +266,7 @@
     background-size: cover;
   }
 
-  /* 品牌深空：对齐官网首屏的近黑蓝底，让香槟金粒子有干净的舞台。 */
+  /* Brand deep space: marketing hero near-black blue so champagne particles read clearly. */
   .dark .bg-space-field--void {
     --space-bg: hsl(228 42% 4%);
     background-image:
@@ -550,7 +603,7 @@
     height: 100%;
   }
 
-  /* 顶部环境光晕 —— 极淡的 primary 渐晕，给大面留白增加纵深 */
+  /* Top ambient glow — very soft primary vignette to add depth to large empty areas */
   .bg-halo {
     background-image: radial-gradient(
       ellipse 70% 45% at 50% -5%,
@@ -735,8 +788,8 @@
 
   .sag-pet-collapsed {
     isolation: isolate;
-    width: 82px;
-    height: 82px;
+    width: 68px;
+    height: 68px;
     transform: scale(var(--pet-scale));
     transform-origin: left top;
   }
@@ -3239,7 +3292,7 @@
     animation: none;
   }
 
-  /* 读事件是目的：面板更实、字号更大、对比更足——星幕上的文字必须一眼可读。 */
+  /* Reading events is the goal: denser panel, larger type, stronger contrast — copy on the starfield must be instantly readable. */
   .sag-universe-node-label {
     --universe-card-edge-blur: 0px;
     --universe-label-connector-length: 10px;
@@ -3366,7 +3419,7 @@
     background: color-mix(in srgb, var(--universe-node-accent), transparent 56%);
   }
 
-  /* 展开只向外长一点：盒子在指针下方猛长会把 hover 顶掉，读着也晃。 */
+  /* Expand outward slightly only: growing the box under the cursor kills hover and feels jittery. */
   .sag-universe-node-label[data-expanded="true"] {
     width: 252px;
     height: 100px;
@@ -3654,7 +3707,7 @@
     }
   }
 
-  /* 图谱（React Flow）主题化：边/控件走语义 token，亮暗两态一致 */
+  /* Graph (React Flow) theming: edges/controls use semantic tokens, consistent in light and dark */
   :is(.sag-graph, .sag-source-graph) .react-flow__node {
     transition: opacity 160ms ease;
   }
@@ -3688,23 +3741,22 @@
     fill: currentColor;
   }
 
-  /* 展示字：无衬线、紧字距、光学 */
+  /* Display type: Space Grotesk, tight tracking */
   .font-display {
-    font-family: var(--font-sans);
+    font-family: var(--font-display);
     letter-spacing: -0.02em;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+    font-feature-settings: "ss01";
   }
 
-  /* 大文档分块渲染：屏幕外块跳过布局/绘制（配合 ChunkedMarkdown / ChunkedRawText）。
-     contain-intrinsic-size 提供占位高度估算，避免滚动条大幅跳动；
-     配合 ~5000 字符/块，一屏内典型高度约 900~1400px，估高 1200 靠中位数减小回跳。
+  /* Large-document chunked rendering: off-screen chunks skip layout/paint (ChunkedMarkdown / ChunkedRawText).
+     contain-intrinsic-size estimates placeholder height to limit scrollbar jump;
+     at ~5000 chars/chunk, typical viewport height is ~900–1400px; 1200px median estimate reduces snap-back.
 
-     contain: inline-size 是关键：告诉浏览器该块的 inline-size 由外部决定，
-     不再参与父级的 min-content 计算。缺了这行，只有 max-width:100% 不足以
-     阻止块被浏览器的"内在 inline-size"读回给 flex 父级——PDF 解析出的宽
-     图片/宽表格/长代码围栏就会把整条 flex 链的 min-content 撑破，导致右
-     侧详情面板顶穿窗口（图 8 现象）。inline-size containment 同时隐含
-     `overflow: clip` 语义，不影响子元素显式的 overflow-x:auto 出口。 */
+     contain: inline-size is critical: the block's inline size is external,
+     so it does not feed the parent's min-content calculation. Without it, max-width:100% alone cannot
+     stop the browser from reporting intrinsic inline-size to flex parents — wide PDF images/tables/code fences
+     inflate the flex min-content chain and blow out the detail panel (issue 8). inline-size containment also implies
+     overflow: clip without blocking explicit overflow-x:auto on children. */
   .md-block {
     content-visibility: auto;
     contain: inline-size layout paint;
@@ -3713,9 +3765,8 @@
     min-width: 0;
   }
 
-  /* 兜底：块内任何原子级宽内容都不得超过父容器宽度。PDF 解析后的
-     Markdown 常内嵌高分辨率图片（1920px+），无约束会直接撑破面板；
-     宽表格/长 URL 由 wrapper 的 overflow-x:auto + word-break 兜底。 */
+  /* Safety net: no atomic wide content may exceed the parent. PDF markdown often embeds 1920px+ images;
+     unconstrained they break the panel; wide tables/long URLs rely on wrapper overflow-x:auto + word-break. */
   .md-block img,
   .md-block video,
   .md-block canvas,
@@ -3729,7 +3780,7 @@
     overflow-x: auto;
   }
 
-  /* 答案正文排版 */
+  /* Answer body typography */
   .answer-prose {
     line-height: 1.68;
     font-size: 0.875rem;
@@ -3856,26 +3907,42 @@
 }
 
 
-/* ── TinkerKB · Tinkerism theme (mirrors kalpeshmhase.com) ──
-   neo-brutalist: square corners, 2px slate borders, hard offset shadows,
-   JetBrains Mono uppercase display type, blue→teal accent. */
-*, *::before, *::after { border-radius: 0 !important; }
-[class*="rounded-full"], .rounded-full, [role="switch"], [role="switch"] span,
-[data-slot="avatar"], [data-radix-avatar-root], [role="progressbar"], [role="progressbar"] > div {
-  border-radius: 9999px !important;
-}
+/* ── TinkerKB · Soft violet theme utilities ── */
 .font-display, h1, h2, h3 {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
-h1 { text-transform: uppercase; }
-button, [role="tab"], label { font-family: var(--font-display); }
-button { text-transform: uppercase; letter-spacing: 0.02em; font-weight: 600; }
-button:not([role="switch"]):not([role="checkbox"]):not([data-sidebar]) { border-width: 2px; }
-.shadow-soft, .shadow-lift { box-shadow: var(--hard-shadow) !important; }
-.bg-primary { border: 2px solid hsl(215 25% 27%); }
-h1 em, .text-gradient {
-  background: linear-gradient(90deg, #2563eb, #14b8a6);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+.text-gradient {
+  background: linear-gradient(120deg, hsl(var(--tk-violet)), hsl(var(--tk-violet-deep)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bg-tk-mesh {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(ellipse 80% 55% at 70% 20%, hsl(var(--tk-mesh-a)) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 20% 80%, hsl(var(--tk-mesh-b)) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 50% 60%, hsl(330 100% 97% / 0.65), transparent 65%),
+    linear-gradient(180deg, hsl(var(--background)), hsl(var(--tk-lavender) / 0.35));
+}
+.bg-tk-gradient {
+  /* Button purple → deep indigo-violet (rgb(117,51,221) → rgb(88,26,225)) */
+  background-image: linear-gradient(
+    115deg,
+    hsl(var(--tk-violet)) 0%,
+    hsl(var(--tk-violet-deep)) 72%,
+    hsl(268 82% 42%) 100%
+  );
+}
+.shadow-soft { box-shadow: var(--shadow-soft); }
+.shadow-lift { box-shadow: var(--shadow-lift); }
+[data-sidebar="menu-button"][data-active="true"] {
+  background: hsl(var(--sidebar-accent)) !important;
+  color: hsl(var(--sidebar-accent-foreground)) !important;
+  box-shadow: none;
+}
+[data-sidebar="menu-button"][data-active="true"] svg {
+  color: hsl(var(--primary)) !important;
 }

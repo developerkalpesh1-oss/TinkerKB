@@ -481,7 +481,7 @@ def test_document_output_redacts_database_details():
         "updated_at": datetime.now(UTC),
     }
     document = DocumentOut.model_validate(payload)
-    assert document.error == "信息源初始化未完成，文档尚未入库，请重试。"
+    assert document.error == "Source initialization is incomplete; the document is not ingested yet. Please retry."
 
     payload["error"] = "解析服务暂时不可用"
     document = DocumentOut.model_validate(payload)
@@ -490,11 +490,11 @@ def test_document_output_redacts_database_details():
     payload["status"] = DocumentStatus.DELETE_FAILED
     payload["error"] = "(sqlalchemy.exc.OperationalError) database is locked [SQL: DELETE]"
     document = DocumentOut.model_validate(payload)
-    assert document.error == "文档删除失败，请重试；若仍失败，请查看服务日志。"
+    assert document.error == "Document deletion failed. Please retry; if it still fails, check the service logs."
 
     payload["error"] = "(sqlite3.IntegrityError) FOREIGN KEY constraint failed [SQL: DELETE]"
     document = DocumentOut.model_validate(payload)
-    assert document.error == "文档删除失败，请重试；若仍失败，请查看服务日志。"
+    assert document.error == "Document deletion failed. Please retry; if it still fails, check the service logs."
 
 
 def test_document_output_marks_octx_documents_without_original_files():

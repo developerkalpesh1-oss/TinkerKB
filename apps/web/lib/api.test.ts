@@ -159,7 +159,7 @@ describe("uploadDocumentWithProgress", () => {
   it("exposes a failed response envelope request ID on ApiError", async () => {
     setResponse({
       status: 422,
-      body: '{"error":{"message":"文件夹导入批次标识无效","request_id":"request-rejected"}}',
+      body: '{"error":{"message":"Invalid folder import batch identifier","request_id":"request-rejected"}}',
       headers: { "X-Request-Id": "request-header" },
     });
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);

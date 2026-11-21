@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import type { PersistedOctxExportTask } from "@/lib/octx-export-tasks";
 import type { OctxTransfer } from "@/lib/types";
 import { OctxExportTaskList } from "@/components/features/octx-export-task-center";
@@ -18,7 +18,7 @@ function task(
   return {
     transferId: id,
     sourceId: "source-1",
-    sourceName: "产品手册",
+    sourceName: "Product manual",
     filenameHint: "manual",
     autoDownloaded: status === "ready",
     createdAt: "2026-08-11T01:00:00Z",
@@ -51,7 +51,7 @@ function task(
 describe("OCTX export task center", () => {
   it("shows workflow progress, cancellation, and repeat download actions", () => {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <OctxExportTaskList
           tasks={[
             task("queued", "queued", 0),
@@ -66,17 +66,17 @@ describe("OCTX export task center", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain("后台导出任务");
-    expect(html).toContain("等待执行");
-    expect(html).toContain("正在校验并打包");
+    expect(html).toContain("Background export tasks");
+    expect(html).toContain("Queued");
+    expect(html).toContain("Validating and packaging");
     expect(html).toContain("60%");
-    expect(html).toContain("取消");
-    expect(html).toContain("重新下载");
+    expect(html).toContain("Cancel");
+    expect(html).toContain("Download again");
   });
 
   it("shows the real export record progress instead of a static snapshot label", () => {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <OctxExportTaskList
           tasks={[
             task("vectors", "exporting", 0.52, null, {
@@ -94,13 +94,13 @@ describe("OCTX export task center", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain("正在导出实体向量");
+    expect(html).toContain("Exporting entity vectors");
     expect(html).toContain("8,000 / 11,985");
   });
 
   it("identifies documents that need re-extraction and links to their source", () => {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <OctxExportTaskList
           tasks={[
             task("failed", "failed", 0.1, {
@@ -124,17 +124,17 @@ describe("OCTX export task center", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain("请重新提取以下文档后再导出");
+    expect(html).toContain("Re-extract the following documents before exporting");
     expect(html).toContain("legacy.md");
-    expect(html).toContain("2 个事项");
+    expect(html).toContain("2 events");
     expect(html).toContain('href="/knowledge/source-1"');
-    expect(html).toContain("前往文档列表");
-    expect(html).toContain("导出诊断日志");
+    expect(html).toContain("Go to document list");
+    expect(html).toContain("Export diagnostic log");
   });
 
   it("offers dismissal for terminal tasks without replacing active cancellation", () => {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <OctxExportTaskList
           tasks={[
             task("active", "packaging", 0.6),
@@ -150,8 +150,8 @@ describe("OCTX export task center", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html.match(/aria-label="关闭"/g)).toHaveLength(3);
-    expect(html).toContain("取消");
-    expect(html).toContain("重新下载");
+    expect(html.match(/aria-label="Close"/g)).toHaveLength(3);
+    expect(html).toContain("Cancel");
+    expect(html).toContain("Download again");
   });
 });

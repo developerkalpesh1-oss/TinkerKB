@@ -103,13 +103,13 @@ export function StorageBootstrapGateView({
   const preservedPath = authenticated ? status.preserved_path : null;
 
   return (
-    <main className="flex min-h-[100svh] w-full items-center justify-center bg-background px-5 py-10">
-      <section className="w-full max-w-xl">
+    <main className="bg-space-field relative flex min-h-[100svh] w-full items-center justify-center px-5 py-10">
+      <section className="relative z-10 w-full max-w-xl">
         <header className="mb-7 text-center">
-          <span className="mx-auto mb-4 grid size-11 place-items-center rounded-md border bg-muted">
+          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-tk-gradient text-primary-foreground shadow-soft">
             <Database className="size-5" />
           </span>
-          <h1 className="font-display text-2xl font-semibold tracking-normal">
+          <h1 className="font-display text-2xl font-semibold tracking-tight">
             {t("title")}
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -118,14 +118,14 @@ export function StorageBootstrapGateView({
         </header>
 
         {errorMessage ? (
-          <div role="alert" className="mb-4 rounded-md border border-destructive/35 bg-destructive/5 p-3 text-sm text-destructive">
+          <div role="alert" className="mb-4 rounded-2xl border border-destructive/35 bg-destructive/5 p-3.5 text-sm text-destructive shadow-soft">
             {errorMessage}
           </div>
         ) : null}
 
         {(status.phase === "choice_required" || status.phase === "failed") &&
         !authenticated ? (
-          <form onSubmit={onLogin} className="rounded-lg border bg-card p-5 shadow-soft">
+          <form onSubmit={onLogin} className="rounded-2xl border border-[#E5E7EB] bg-card/95 p-6 shadow-lift backdrop-blur-xl dark:border-border">
             <h2 className="text-base font-semibold">
               {authStatus.registration_required ? t("setupTitle") : t("loginTitle")}
             </h2>
@@ -181,7 +181,7 @@ export function StorageBootstrapGateView({
             ) : null}
             <Button
               type="submit"
-              className="mt-5 w-full"
+              className="mt-5 w-full bg-tk-gradient shadow-soft hover:shadow-lift"
               disabled={
                 loginLoading ||
                 (authStatus.mode === "local"
@@ -200,9 +200,9 @@ export function StorageBootstrapGateView({
             <button
               type="button"
               onClick={() => onSelectChoice("fresh")}
-              className="rounded-lg border bg-card p-5 text-left shadow-soft transition-colors hover:border-foreground/30 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-2xl border border-[#E5E7EB] bg-card/95 p-5 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:bg-secondary/40 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-border"
             >
-              <CheckCircle2 className="mb-4 size-5" />
+              <CheckCircle2 className="mb-4 size-5 text-primary" />
               <strong className="block text-sm">{t("freshTitle")}</strong>
               <span className="mt-2 block text-sm leading-6 text-muted-foreground">
                 {t("freshSummary")}
@@ -212,7 +212,7 @@ export function StorageBootstrapGateView({
         ) : null}
 
         {status.phase === "choice_required" && authenticated && selectedChoice ? (
-          <div className="rounded-lg border bg-card p-5 shadow-soft">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-card/95 p-5 shadow-lift dark:border-border">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
               <div>
@@ -223,7 +223,7 @@ export function StorageBootstrapGateView({
               </div>
             </div>
             {preservedPath ? (
-              <div className="mt-4 rounded-md bg-muted p-3 text-xs">
+              <div className="mt-4 rounded-2xl bg-[hsl(var(--tk-lavender))] p-3 text-xs dark:bg-muted">
                 <span className="font-medium">{t("preservedPath")}</span>
                 <code className="mt-1 block break-all text-muted-foreground">
                   {preservedPath}
@@ -252,7 +252,7 @@ export function StorageBootstrapGateView({
         ) : null}
 
         {status.phase === "processing" ? (
-          <div className="rounded-lg border bg-card p-6 text-center shadow-soft" aria-live="polite">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-card/95 p-6 text-center shadow-lift dark:border-border" aria-live="polite">
             <Spinner className="mx-auto size-6" />
             <h2 className="mt-4 text-base font-semibold">{t("processingTitle")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -265,7 +265,7 @@ export function StorageBootstrapGateView({
         ) : null}
 
         {status.phase === "failed" && authenticated ? (
-          <div className="rounded-lg border border-destructive/35 bg-card p-5 shadow-soft">
+          <div className="rounded-2xl border border-destructive/35 bg-card/95 p-5 shadow-lift">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
               <div>
@@ -465,8 +465,8 @@ export function StorageBootstrapGate({ children }: { children: React.ReactNode }
 
   if (!status) {
     return (
-      <main className="grid min-h-[100svh] place-items-center bg-background px-5">
-        <div className="text-center">
+      <main className="bg-space-field relative grid min-h-[100svh] place-items-center px-5">
+        <div className="relative z-10 text-center">
           <Spinner className="mx-auto size-6" />
           <p className="mt-3 text-sm text-muted-foreground">
             {errorMessage ?? t("loading")}

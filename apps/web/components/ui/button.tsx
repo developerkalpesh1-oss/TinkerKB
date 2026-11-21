@@ -5,24 +5,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-150 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // 主操作：高对比中性（近黑 / 暗色下近白）—— Codex/Vercel 质感
-        default: "bg-primary text-primary-foreground shadow-soft hover:bg-primary/90 active:bg-primary/95",
-        destructive: "bg-destructive text-destructive-foreground shadow-soft hover:bg-destructive/90",
+        default:
+          "bg-tk-gradient text-primary-foreground shadow-soft hover:brightness-[1.04] hover:shadow-lift active:brightness-95",
+        destructive:
+          "bg-destructive text-destructive-foreground shadow-soft hover:bg-destructive/90",
         outline:
-          "border border-border bg-transparent text-foreground hover:bg-muted hover:border-foreground/20",
-        secondary: "bg-secondary text-secondary-foreground shadow-soft hover:bg-secondary/80",
+          "border border-border bg-card text-foreground shadow-soft hover:bg-muted/70",
+        secondary:
+          "bg-secondary text-secondary-foreground shadow-soft hover:bg-secondary/80",
         ghost: "text-foreground hover:bg-muted",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4",
-        sm: "h-8 px-3",
-        lg: "h-10 px-5 text-[0.95rem]",
-        icon: "size-9",
+        default: "h-10 px-5",
+        sm: "h-8 px-3.5 text-xs",
+        lg: "h-12 px-6 text-[0.95rem]",
+        icon: "size-10",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

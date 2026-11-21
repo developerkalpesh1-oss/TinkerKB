@@ -47,7 +47,7 @@ describe("OCTX export task persistence", () => {
     const existing: PersistedOctxExportTask = {
       transferId: "transfer-1",
       sourceId: "source-1",
-      sourceName: "产品手册",
+      sourceName: "Product manual",
       filenameHint: "manual",
       autoDownloaded: true,
       createdAt: "2026-08-11T01:00:00Z",
@@ -67,7 +67,7 @@ describe("OCTX export task persistence", () => {
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0]).toMatchObject({
-      sourceName: "产品手册",
+      sourceName: "Product manual",
       filenameHint: "manual",
       autoDownloaded: true,
       transfer: { status: "packaging", progress: 0.6 },

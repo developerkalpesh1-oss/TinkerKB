@@ -1,266 +1,253 @@
 # Changelog
 
-本项目遵循语义化版本。各版本及安装包均可在 [Releases](https://github.com/Zleap-AI/SAG/releases) 查看。
+This project follows [Semantic Versioning](https://semver.org/). Releases and installers are available on [Releases](https://github.com/Zleap-AI/SAG/releases).
 
 ## Unreleased
 
 ## v1.9.2 · 2026-10-22
 
-- 新增结构化输出模式设置和自动降级，兼容不支持严格结构化输出的模型；改善口语化提问的查询分析与语义结果保留（#248）。
-- 新增客户端设备授权、会话撤销、令牌自动刷新及可恢复的幂等写入，支持 CLI 长期自动化任务（#248）。
-- 桌面端新增可选的 NAS / 远程工作台配置入口，保留默认本机使用方式；隔离连接登录状态并修复切换、退出与签名资源加载问题（#248）。
-- 修复 Windows / Mac 桌面端因本机 API 端口被占用而无法启动的问题，自动选择空闲端口并同步前端及内部控制地址，保留页面地址与登录存储（#251）。
+- Added structured-output mode settings with automatic fallback for models that do not support strict structured output; improved query analysis and semantic result retention for conversational questions (#248).
+- Added client device authorization, session revocation, automatic token refresh, and resumable idempotent writes for long-running CLI automation (#248).
+- Desktop: optional NAS / remote workspace configuration entry while keeping localhost as the default; isolated connection login state and fixed switching, sign-out, and signed-resource loading issues (#248).
+- Fixed Windows and macOS desktop startup when the local API port is in use by auto-selecting a free port and syncing frontend and internal control URLs while preserving page URLs and login storage (#251).
 
 ## v1.9.1 · 2026-10-19
 
-- 修复桌面包在部分系统上因默认 CA 证书路径不可用而导致 JEV 等 HTTPS 调用失败的问题；在 HTTP 客户端初始化前加载随包证书，兼容 macOS 和 Windows，保留用户显式证书配置及原有模型、知识库设置（#242）。
+- Fixed desktop packages failing HTTPS calls such as JEV when the default CA certificate path is unavailable on some systems; bundle certificates are loaded before HTTP client initialization on macOS and Windows, preserving explicit user certificate settings and existing model and knowledge-base configuration (#242).
 
 ## v1.9.0 · 2026-10-18
 
 <a id="jev-reranking"></a>
 
-### JEV 精排
+### JEV reranking
 
-- 新增可选 JEV 精排，直接为候选证据评分，无需生成长篇推理；支持 302.AI、TypeSafe 官方及自定义服务，显式选择后启用。
-- 支持 LanceDB、Elasticsearch；pgvector 暂不支持 JEV。默认限时 30 秒、失败报错，可选择粗排降级，已有文档无需重新入库。
+- Optional JEV reranking scores candidate evidence directly without generating long-form reasoning; supports 302.AI, official TypeSafe, and custom services when explicitly selected.
+- Supported on LanceDB and Elasticsearch; pgvector does not support JEV yet. Default 30-second limit with errors on failure; optional coarse-ranking fallback. Existing documents do not need re-ingestion.
 
-在公开数据集 **MuSiQue** 上的测试中，JEV 的 **Recall@10 为 81.27%**，高于 **LLM 非 CoT ranking** 的 79.12%，接近 **LLM CoT ranking** 的 82.77%；平均每次搜索耗时分别为 **1.1 秒、3.0 秒和 36.8 秒**。按每次搜索约 1.15 万 JEV 输入 token 和[官方定价](https://docs.typesafe.ai/models)估算，JEV 精排成本约 **0.00048 美元/次搜索，每万次搜索约 4.8 美元**。以上结果来自不同检索配置的比较，费用不含其他模型调用。
+On the public **MuSiQue** dataset, JEV achieved **Recall@10 of 81.27%**, above **LLM non-CoT ranking** at 79.12% and close to **LLM CoT ranking** at 82.77%; mean search latency was **1.1s, 3.0s, and 36.8s** respectively. At roughly 11.5k JEV input tokens per search and [official pricing](https://docs.typesafe.ai/models), JEV reranking costs about **$0.00048 per search (~$4.8 per 10k searches)**. Results come from comparisons across retrieval setups; fees exclude other model calls.
 
-### 其他更新
+### Other updates
 
-- 引擎升级至 `zleap-sag 0.15.0`，支持输入级隔离；重处理成功前保留上一版内容，兼容的失败任务可手动恢复，删除内容先从公开检索和读取中隐藏，再后台清理。
-- 上传展示实际传输进度，后台处理展示当前阶段及分块计数；修复抽取期间冷信源检索等待。
-- 新增独立问答模型与查询 Embedding 连接，支持模型卡逐卡测试和保存，查询沿用原始模型与维度，扩展 302.AI、DeepSeek 及向量服务快速配置。
-- 新增原生 Responses API 接入，支持兼容服务、Azure 和 Bedrock，以及流式回答、结构化输出与工具调用。
-- 新增可选 AnyDoc 本地解析，支持 DOCX、PPTX、EPUB、文本 PDF 和 CSV。
-- 支持自托管 MinerU 4.x，保留解析图片、结构化附件、标题及页码信息。
-- 完善 MCP/REST 原文读取和标题大纲，二进制文档返回解析后的 Markdown，活跃 OCTX 原文无需初始化引擎即可读取。
-- 修复新建对话重新打开旧会话，以及历史问题、重试丢失所选信源范围的问题。
-- 修复抽取 Schema、Excel 数字解析、知识宇宙分页边界和 OCTX 批量向量失败原因缺失的问题。
-- 将 dsh-sag 源码纳入统一维护，适配 DeepSeek Harness `0.2.0-rc.2`，保留独立插件发布流程。
-- 完善桌面服务异常清理与重试，退出、安装更新前检查未完成任务，优化构建缓存及并行发布流程。
+- Engine upgraded to `zleap-sag 0.15.0` with input-level isolation; previous content is kept until reprocessing succeeds; compatible failed jobs can be resumed manually; deleted content is hidden from public search and reads first, then cleaned up in the background.
+- Uploads show real transfer progress; background processing shows the current stage and chunk counts; fixed cold-source retrieval blocking during extraction.
+- Separate connections for Q&A models and query embeddings; per-model-card test and save; queries keep the original model and dimensions; expanded quick setup for 302.AI, DeepSeek, and vector services.
+- Native Responses API for compatible services, Azure, and Bedrock, plus streaming answers, structured output, and tool calls.
+- Optional AnyDoc local parsing for DOCX, PPTX, EPUB, text PDF, and CSV.
+- Self-hosted MinerU 4.x with parsed images, structured attachments, headings, and page numbers.
+- Improved MCP/REST raw reads and heading outlines; binary documents return parsed Markdown; active OCTX raw reads without initializing the engine.
+- Fixed new conversations reopening old sessions and loss of selected source scope on history/retry.
+- Fixed extraction schema, Excel number parsing, universe pagination boundaries, and missing OCTX batch vector failure reasons.
+- `dsh-sag` source brought under unified maintenance; adapted to DeepSeek Harness `0.2.0-rc.2` while keeping a separate plugin release flow.
+- Improved desktop service cleanup and retries; exit and update install check for incomplete tasks; optimized build cache and parallel release pipeline.
 
 ## v1.8.11 · 2026-09-23
 
-- 移除旧版知识库存储的自动迁移能力；检测到不兼容旧数据时，改为由用户明确确认重建并重新上传。
-- 重建前保留备份、账号和模型配置；未确认、状态损坏或存在异常活动目录时不会自动清理数据。
-- 已完成迁移且数据为当前格式、仅运行时启动失败的历史状态可直接恢复，不会误触发重建。
-- 本版本通过独立手动更新通道分发，旧客户端仍先升级到 `v1.8.10` 兼容桥接版，再由用户选择下载和安装后续版本。
+- Removed automatic migration for legacy knowledge-base storage; incompatible legacy data now requires explicit user confirmation to rebuild and re-upload.
+- Backups, accounts, and model settings are preserved before rebuild; data is not auto-cleaned without confirmation, corrupted state, or abnormal activity directories.
+- Installations that finished migration with current-format data and only runtime startup failures can recover directly without triggering rebuild.
+- This release is distributed via a separate manual update channel; older clients upgrade to compatible bridge `v1.8.10` first, then the user downloads and installs later versions.
 
 ## v1.8.10 · 2026-09-22
 
-- Electron 桌面端检测到新版本后改为由用户明确选择下载，下载完成后再次确认安装；直接退出应用不会自动安装更新。
-- 新增兼容桥接发布与独立手动更新通道：旧客户端先升级到兼容桥接版，后续版本不再通过旧的自动更新通道分发。
-- Windows 旧知识库及历史未确认的重建记录不再在启动时隐式清理数据，必须由用户明确确认后才会重建。
+- Electron desktop: after a new version is detected, the user must explicitly choose to download; after download completes, install requires a second confirmation. Quitting the app does not auto-install updates.
+- Compatible bridge release and separate manual update channel: legacy clients upgrade to the bridge first; subsequent versions are no longer distributed on the old auto-update channel.
+- Windows: legacy knowledge bases and historical unconfirmed rebuild records are no longer implicitly cleaned at startup; rebuild requires explicit user confirmation.
 
 ## v1.8.9 · 2026-09-20
 
-- 修复 OCTX 导出无法穿透运行时向量包装层的问题，并持久化文档实际使用的 Embedding 标识；兼容环境可直接复用向量，身份缺失或不一致时仍安全重建。
-- 加固文档抽取提示词，将文档内容明确视为不可信数据，避免文档内指令干扰事项与实体抽取。
-- 优化多文件导入弹窗：文件列表独立滚动，底部操作按钮固定可见，避免文件较多时无法继续操作。
+- Fixed OCTX export not penetrating the runtime vector wrapper layer and persisted the embedding identity actually used for documents; compatible environments reuse vectors; missing or mismatched identity still triggers safe rebuild.
+- Hardened document extraction prompts: document body is explicitly untrusted so in-document instructions cannot interfere with event and entity extraction.
+- Multi-file import dialog: file list scrolls independently with action buttons pinned at the bottom when many files are listed.
 
 ## v1.8.8 · 2026-09-20
 
-- 将 `zleap-sag` 知识数据处理引擎升级至 0.13.0，并适配其 Embedding 维度配置拆分。
-- 新增 `SAG_EMBEDDING_SCHEMA_DIMENSIONS` 与 `SAG_EMBEDDING_REQUEST_DIMENSIONS`：前者决定向量库 schema 与返回向量校验（留空沿用 1024，存量知识库请勿改动），后者是发往接口的可选参数（留空跟随 schema）。原 `SAG_EMBEDDING_DIMENSIONS` 保留为兼容别名，同时设置两项。
-- 修复 SiliconFlow `BAAI/bge-m3` 省略请求维度的绕过始终未生效的问题：此前依赖引擎初始化后改写内部属性，而该对象并不持有维度；0.13.0 起在配置期直接表达（补充并落实 #159 的意图）。
-- 修复 OCTX 导入的 Arrow 向量复用长期失效的问题。此前有两个各自成立的断点：导出所读取的向量身份来自一个无人写入的字段，导致所有角色都被标记为「需要重建」；导入侧的身份又只能从引擎资源包装对象上读取，而该对象不暴露模型与维度，于是本地身份取不到值。两者叠加后，即使双方的 embedding 服务与维度完全一致，导入仍会全量重新嵌入。现改为：在向量产出时把其生成身份记录到信源配置，导出直接读取该记录（不从运行时配置推导）；导入侧的身份同样由配置解析。若来源下已有向量由另一种身份产出，记录会被清除，导出回退到「需要重建」的安全路径。
-- 跟随 zleap-sag 0.13.0 默认关闭抽取前的历史关联事项召回，避免每个 Chunk 额外串行执行 embedding 与向量检索；事项、实体及其关联的持久化和检索逻辑不受影响。
-- 移除失效的 extract 兼容补丁、SiliconFlow 初始化后属性改写，以及从未生效的检索耗时 monkey-patch 安装逻辑；保留既有的检索统计兼容路径。
+- Upgraded `zleap-sag` knowledge engine to 0.13.0 and adapted split embedding dimension configuration.
+- Added `SAG_EMBEDDING_SCHEMA_DIMENSIONS` and `SAG_EMBEDDING_REQUEST_DIMENSIONS`: schema dimensions define vector-store schema and returned-vector validation (default 1024 when unset—do not change for existing knowledge bases); request dimensions are optional API parameters (unset follows schema). Legacy `SAG_EMBEDDING_DIMENSIONS` remains as a compatibility alias setting both.
+- Fixed SiliconFlow `BAAI/bge-m3` omit-request-dimensions workaround never applying: it relied on post-init internal property mutation on an object that did not hold dimensions; from 0.13.0 this is expressed at config time (completing #159).
+- Fixed long-term failure of OCTX import Arrow vector reuse: export read identity from an unwritten field so every role was marked “rebuild required”; import read identity only from engine resource wrappers that did not expose model/dimension. Even with identical embedding services and dimensions, import always re-embedded. Now: record generation identity on the source when vectors are produced; export reads that record (not runtime config); import resolves the same way. If vectors under a source were produced with another identity, the record is cleared and export falls back to safe rebuild.
+- With zleap-sag 0.13.0, disabled pre-extraction historical related-event recall by default to avoid per-chunk serial embedding and search; event, entity, persistence, and retrieval logic unchanged.
+- Removed broken extract compatibility patches, post-init SiliconFlow property hacks, and never-effective retrieval timing monkey-patch install; kept existing retrieval stats compatibility.
 
 ## v1.8.7 · 2026-09-13
 
-- 修复 XLS/XLSX 入库时丢失原始表格结构的问题，保留产品记录边界，减少相邻型号与并排产品数据混用；表格统一使用标准切分，存量表格需重新切片后生效（#179）。
-- 修复不可重试的引擎异常被重复调度的问题，同时保留正确的上游错误分类；限流、超时等可恢复错误继续重试（#177、#178）。
-- 修复 Docker Compose 未向 API 容器传递 `SAG_EMBEDDING_DIMENSIONS` 的问题，使配置的向量维度能够生效（#171）。
-- 启动时提示环境变量与已保存模型配置的差异，保留数据库配置优先级，并避免在提示中泄露配置值（#173）。
-- Web 字体改为随应用分发，移除构建时对 Google Fonts 网络服务的依赖（#170）。
+- Fixed XLS/XLSX ingestion losing table structure; preserves product record boundaries and reduces cross-model / side-by-side product mixing; tables use standard chunking—re-slice existing tables to take effect (#179).
+- Fixed non-retryable engine errors being rescheduled while preserving upstream classification; rate limits, timeouts, and other recoverable errors still retry (#177, #178).
+- Fixed Docker Compose not passing `SAG_EMBEDDING_DIMENSIONS` to the API container so configured vector dimensions apply (#171).
+- Startup warns when environment variables differ from saved model config; database config wins; values are not leaked in messages (#173).
+- Web fonts ship with the app; removed build-time dependency on Google Fonts (#170).
 
 ## v1.8.6 · 2026-09-03
 
-- 修复 SiliconFlow `BAAI/bge-m3` 在未配置向量维度时仍收到 `dimensions=1024` 而拒绝嵌入请求的问题：保留 1024 维向量模式初始化，仅对该已验证的服务商/模型组合省略请求参数，避免文档导入回滚（#159）。
+- Fixed SiliconFlow `BAAI/bge-m3` still sending `dimensions=1024` when unset and rejecting embed requests: keeps 1024-dim vector mode for init but omits the request parameter for this verified provider/model pair to avoid document import rollback (#159).
 
 ## v1.8.5 · 2026-09-02
 
-- 修复缺少 `crypto.randomUUID()` 的浏览器/WebView 中，文件夹导入与 OCTX 导入、导出无法生成安全请求 ID 的问题；在支持 `getRandomValues()` 时安全降级，并在缺少 Web Crypto 时给出明确错误（#161）。
-- 文档抽取明确使用标准档：每块最多 20 个事项、每事项最多 20 个实体；可选精简档将每事项实体上限设为 8，避免异常实体膨胀影响图谱与检索（#160）。
-- 本地 SQLite 文档索引启用 WAL、忙等待与单进程写入串行化，降低并发上传时 `database is locked` 的失败概率（#158）。
+- Fixed folder import and OCTX import/export when `crypto.randomUUID()` is missing in browser/WebView: safe fallback when `getRandomValues()` exists; clear error without Web Crypto (#161).
+- Document extraction uses standard profile: up to 20 events and 20 entities per event per chunk; optional compact profile caps entities per event at 8 to limit graph/retrieval blow-up (#160).
+- Local SQLite document index uses WAL, busy timeout, and single-process write serialization to reduce `database is locked` on concurrent uploads (#158).
 
 ## v1.8.4 · 2026-08-30
 
-- 新增本地 DeepSeek Harness 连接器，支持已发布的 `@zleap-ai/dsh-sag@0.1.0` Profile Bundle 发现并连接 SAG，可配置默认信源、管理连接令牌，并通过搜索、原文读取、文档与信源操作复用本地知识库。
-- 新增显式 `local` / `password` 认证模式：默认保留本地名字登录；密码模式强制校验邮箱和密码，停止首用户兜底，并在模式切换后拒绝旧的本地登录令牌。
-- 修正非中文引擎下的文档抽取提示语言，使抽取指令与实际知识库引擎语言保持一致。
+- Local DeepSeek Harness connector for published `@zleap-ai/dsh-sag@0.1.0` Profile Bundle discovery and SAG connection; configurable default sources, connection tokens, and reuse of local knowledge via search, raw read, documents, and source operations.
+- Explicit `local` / `password` auth modes: default remains local name login; password mode validates email/password, disables first-user bootstrap, and rejects old local tokens after mode switch.
+- Fixed extraction prompt language for non-Chinese engines so instructions match the knowledge-base engine language.
 
 ## v1.8.3 · 2026-08-24
 
-- Windows 桌面端暂不执行旧知识库引擎迁移，升级后直接启用全新的 1.8.3 知识库工作区，保留账号、模型配置、上传文件及旧引擎数据，避免目录权限或占用导致 SAG 无法启动；旧知识库暂不展示，后续版本再提供恢复方案。
+- Windows desktop skips legacy knowledge-engine migration on upgrade and starts a fresh 1.8.3 knowledge workspace, keeping accounts, model settings, uploads, and legacy engine data so permission or lock issues do not block SAG startup; legacy KB hidden until a later recovery path ships.
 
 ## v1.8.2 · 2026-08-24
 
-- 修复 Windows 存量知识库升级时 OCTX 临时目录变化或只读残留文件导致备份、存储切换失败的问题，支持中断后安全续跑。
-- 修复 Web 端提交知识库存储选择后遇到网关超时仍重新开放选项的问题，以服务端权威状态继续迁移，避免并发选择冲突。
+- Fixed Windows legacy KB upgrade when OCTX temp dirs change or read-only leftovers break backup/switch; supports safe resume after interrupt.
+- Fixed web UI reopening storage choice after gateway timeout on knowledge-base storage submission; follows authoritative server state to avoid concurrent choice conflicts.
 
 ## v1.8.1 · 2026-08-24
 
-- 修复存量知识库迁移选择提交超时后界面重新开放选项、再次选择触发存储冲突的问题；首次确认后持续展示迁移进度，并以服务端已接受的选择为准。
-- 修复 Windows 迁移备份 OCTX 产物时因复制只读或受限文件属性触发 `WinError 5` 的问题，同时保持 macOS 迁移备份与存储切换兼容。
+- Fixed UI reopening storage options after migration choice submit timeout and duplicate selection causing storage conflicts; shows migration progress after first confirm using server-accepted choice.
+- Fixed Windows migration backup of OCTX artifacts failing with `WinError 5` on read-only or restricted files; macOS migration backup and storage switch remain compatible.
 
 ## v1.8.0 · 2026-08-23
 
-- 将 `zleap-sag` 知识数据处理引擎升级至 0.10.0，并为存量 SQLite + LanceDB 用户提供启动时可选择、可备份恢复的数据迁移流程。
-- 完善模型配置与知识库引擎实例同步，保留既有知识库的 Embedding 语义空间，并确保新增配置可用于后续文档处理与检索。
-- 修复批量导入、暂停恢复、重新处理等文档操作中旧断点缺少代次信息导致无法入库的问题，同时兼容 DeepSeek 等模型返回的不完整抽取结构。
-- 修复 OCTX 存量数据导出缺失产物、导入恢复及向量兼容处理问题，提升知识库跨版本迁移与备份的可靠性。
+- Upgraded `zleap-sag` to 0.10.0 with optional backup/restore data migration for existing SQLite + LanceDB users at startup.
+- Improved model config sync with engine instances; preserves embedding space for existing KBs; new config available for document processing and retrieval.
+- Fixed batch import, pause/resume, and reprocess when old checkpoints lack generation info; tolerates incomplete extraction structures from models such as DeepSeek.
+- Fixed OCTX legacy export missing artifacts, import recovery, and vector compatibility; more reliable cross-version migration and backup.
 
 ## v1.7.0 · 2026-08-22
 
-- 支持知识库文档、搜索摘要和问答内容中的行内及块级 LaTeX 数学公式渲染，兼容百分号、分式、上下标、希腊字母及长公式分块展示。
-- 规范问答模型保留显式 LaTeX 定界符，并保护代码、金额、路径和链接等普通 Markdown 内容不被误判为数学公式。
-- 优化复杂模型标识的查询分析与检索召回，避免英文数字组合在检索过程中被错误拆分。
+- LaTeX math in knowledge-base documents, search summaries, and Q&A (inline and block): fractions, subscripts, Greek letters, percent, long formulas split across blocks.
+- Q&A models keep explicit LaTeX delimiters; code, money, paths, and links are not misclassified as math.
+- Better query analysis and retrieval for complex model IDs; avoids splitting English alphanumeric tokens incorrectly during retrieval.
 
 ## v1.6.9 · 2026-08-19
 
-- 修复包含失效图片关系的 DOCX 文档解析失败问题，兼容 Word 文档中的缺失图片引用。
+- Fixed DOCX parse failures with broken image relations; tolerates missing image refs in Word documents.
 
 ## v1.6.8 · 2026-08-19
 
-- 完善 OCTX 0.1.6 向量导出与 partial 向量复用：兼容向量可直接复用，缺失或不兼容记录安全重建。
-- 稳定桌面端 Web 端口复用与自动更新错误提示，避免启动时 origin 漂移，并为签名校验失败提供明确引导。
-- 修复官方 MinerU PDF 解析链路的暂停回调接口不一致问题，避免 `should_pause` 参数导致解析任务直接失败。
+- OCTX 0.1.6 vector export and partial vector reuse: compatible vectors reused; missing/incompatible records rebuild safely.
+- Stable desktop web port reuse and auto-update error messaging; avoids origin drift at startup; clear guidance on signature verification failure.
+- Fixed official MinerU PDF pause callback mismatch (`should_pause`) causing parse jobs to fail immediately.
 
 ## v1.6.7 · 2026-08-17
 
-- 修复知识库文件夹导入长文件名/长路径超出弹窗边界的显示问题；冲突检查步骤新增「全部跳过 / 全部仍然添加」一键批量处理。
-- 文件夹导入按相对路径去重：不同子目录下的同名文件不再被误判为重复冲突，正确支持含子文件夹的目录导入。
-- 修复配置 DeepSeek 模型时空抽取结构（null 字段）导致的「Chunk 提取失败：'NoneType' object is not iterable」崩溃。
-- 修复桌面端 Web 端口不稳定导致每次启动重复引导的问题。
+- Fixed long filename/path overflow in folder import conflict UI; bulk “skip all / add all anyway” on conflict step.
+- Folder import dedupes by relative path: same filename in different subfolders is not a false duplicate; supports directory trees with subfolders.
+- Fixed crash when DeepSeek returns null extraction structure: “Chunk extraction failed: 'NoneType' object is not iterable”.
+- Fixed unstable desktop web port causing repeated first-run guidance every startup.
 
 ## v1.6.6 · 2026-08-17
 
-- 修复上传文档长时间卡在「排队中」：MinerU 轮询期间实时透出解析进度，状态从「排队中」切换为「解析中」，并新增任务/轮询/超时日志。
-- 修复删除信源 loading 很久后提示「网络超时」：新增 per-source 停止信号，在途处理任务在安全检查点快速让路并释放处理租约，删除在请求窗口内完成。
+- Fixed uploads stuck in “queued” for long periods: MinerU polling surfaces parse progress; status moves from queued to parsing; added task/poll/timeout logging.
+- Fixed delete source timing out after long loading: per-source stop signals; in-flight jobs yield at safe checkpoints and release leases; delete completes within the request window.
 
 ## v1.6.5 · 2026-08-17
 
-- MinerU SSRF 守卫放行 fake-ip 代理 DNS（198.18.0.0/15），代理环境下官方解析不再被误拒。
-- 缺失切片向量自愈重建：向量索引瞬时失败不再导致整篇文档处理失败。
+- MinerU SSRF guard allows fake-ip proxy DNS (198.18.0.0/15) so official parsing works behind proxies.
+- Missing chunk vector self-heal: transient index failures no longer fail entire document processing.
 
 ## v1.6.4 · 2026-08-17
 
-- MinerU 服务商与官方 URL 冲突时协议自动跟随 URL 主机切换，仅粘贴官方地址也能启用官方解析。
-- 文档删除不再报资源占用错误，上传文档直接排队等待删除清理。
+- MinerU provider vs official URL conflict: protocol auto-follows URL host; pasting official URL alone enables official parsing.
+- Document delete no longer hits resource-in-use errors; new uploads queue until delete cleanup finishes.
 
 ## v1.6.3 · 2026-08-17
 
-- 新增 MinerU 官方 API v4 文档解析：支持服务提供方配置、批量任务、签名 URL 上传、状态轮询与断点续跑，鉴权仅发送至官方 API；旧 302 配置与官方地址冲突时自动迁移修复。
-- 文档列表与详情展示实际解析方式（MinerU 服务/模型或 MarkItDown）、解析进度与降级状态；解析错误写入前脱敏。
+- MinerU official API v4 document parsing: provider config, batch tasks, signed upload URLs, status polling, resume; auth only to official API; auto-migrates legacy 302 config conflicting with official URL.
+- Document list/detail shows parser (MinerU service/model or MarkItDown), progress, and fallback; parse errors redacted before persist.
 
 ## v1.6.2 · 2026-08-14
 
-- 桌面端新增常驻更新状态提示：可查看新版本、下载进度并在下载完成后重启安装；左上角同步展示当前构建版本号，Web 与桌面端均可快速确认运行版本。
+- Desktop persistent update status: new version, download progress, restart-to-install after download; build version in top-left; web and desktop can confirm running version quickly.
 
 ## v1.6.1 · 2026-08-14
 
-- 新增知识库单文档 OCTX 导出、任务诊断日志与自动下载失败反馈；隔离桌面端 OCTX Worker，并修复单文档事项关系裁剪及 macOS 导出异常问题。
-- 新增本地文件夹批量导入：Web 与 macOS 桌面端支持扫描并筛选文件、处理同名冲突、展示批次进度，以及取消和失败重试。
+- Per-document OCTX export, task diagnostic logs, and auto-download failure feedback; isolated desktop OCTX worker; fixed single-document event relation trimming and macOS export issues.
+- Local folder batch import: web and macOS scan/filter files, handle name conflicts, batch progress, cancel and retry.
 
 ## v1.6.0 · 2026-08-13
 
-- 新增 OCTX 信源导入与导出：支持完整性校验、冲突处理、进度恢复与失败清理，并在兼容时复用向量数据，便于知识库跨实例迁移和备份。
-- 优化中文连续词检索：快速检索可对无空格中文查询进行分词与词项扩展，改善“肉类清汤”一类组合词的召回，同时保留原始查询参与检索。
-- 完善文档生命周期控制：强化暂停、恢复、重处理与删除的并发状态一致性，隔离删除中数据，并自动修复异常中断的维护任务。
-- 调整快速检索默认策略并补充相关性评估，提升多路快速召回的稳定性与可验证性。
-- 修复大文件上传在大小校验前被完整读取的问题，以及详情栏分块原文显示异常；同步升级发布工作流依赖。
+- OCTX source import/export: integrity checks, conflict handling, progress resume, failure cleanup; vector reuse when compatible for migration and backup.
+- Chinese continuous-text retrieval: fast search tokenizes/expands unsegmented Chinese queries (e.g. compound terms) while keeping the raw query in the mix.
+- Stronger document lifecycle: pause/resume/reprocess/delete concurrency; isolated deleting data; auto-repair interrupted maintenance.
+- Adjusted default fast retrieval and added relevance evaluation for stabler multi-path fast recall.
+- Fixed large uploads fully read before size check; detail panel chunk raw text display; upgraded release workflow deps.
 
 ## v1.5.3 · 2026-08-07
 
-- 助手消息新增 `status` / `error` 两列，失败或被取消时持久化已生成的 partial answer 与结构化错误，前端据此渲染独立失败气泡并支持页面刷新恢复；Message 的 SAEnum 使用 `values_callable` 确保按值存取，与 `server_default` 一致。
-- 「清除日志」按钮真正清空诊断缓冲区，避免历史事件残留。
-- 文档解析大内容渲染改为分块模式，修复右侧详情栏溢出问题。
+- Assistant messages: `status` / `error` columns persist partial answers and structured errors on failure/cancel; UI shows dedicated failure bubbles and survives refresh; Message SAEnum uses `values_callable` aligned with `server_default`.
+- “Clear logs” actually clears the diagnostic buffer.
+- Large parsed content in detail panel uses chunked rendering; fixes overflow.
 
 ## v1.5.2 · 2026-08-06
 
-- 新增诊断日志导出能力：自动记录模型配置、知识库上传与问答链路的关键事件，可在设置页「诊断」一键导出为 JSON 交研发排查；web 与桌面端通用，API Key 等敏感信息自动脱敏，桌面端另附运行日志文件。
-- 错误响应新增分层归因（`layer` 责任层 / `stage` 链路环节 / `request_id`），并将散落的错误码统一收敛到 `ErrorCode` 枚举，便于从日志直接定位失败发生在哪一层、哪个环节、是否可重试。
+- Diagnostic log export: key events for model config, KB upload, and Q&A; Settings → Diagnostics one-click JSON for engineering; web and desktop; API keys redacted; desktop attaches runtime log file.
+- Layered errors: `layer` / `stage` / `request_id`; error codes consolidated into `ErrorCode` enum for retry and localization.
 
 ## v1.5.1 · 2026-08-05
 
-- 修复文档抽取时超出 SQLite 64 位整数范围的数值导致处理失败的问题：此类值会以文本保存，避免导入中断。
+- Fixed document extraction failing on SQLite 64-bit integer overflow: oversized numbers stored as text to avoid import failure.
 
 ## v1.5.0 · 2026-08-03
 
-- 官方命令行客户端 [`@zleap-ai/sag-cli`](https://www.npmjs.com/package/@zleap-ai/sag-cli) 首次发布：一条命令即可把 SAG 知识库 MCP 挂载进 Codex 或 Claude Code；本机 Docker 免 Token，远程实例 `sag auth login` 后接入，全程不需要手改 Agent MCP 配置。
-- 用户指南「MCP 指南」重构为以 **SAG CLI** 为主的三段式接入指引：**推荐**用 `@zleap-ai/sag-cli` 一条命令挂载 Codex / Claude Code MCP（本机 Docker 免 Token；远程实例 `sag auth login` 后接入），**可选** Skill 教 Agent 用好 SAG，**备选**保留原有手动复制 MCP 配置流程；中英文 README 同步更新。
-- Skill 文件（`SKILL.md` + `references/`）从 SAG 仓库迁移至 `@zleap-ai/sag-cli`，随 npm 包发布；SAG README 第二步更新为从 CLI 包复制安装。
+- Official CLI [`@zleap-ai/sag-cli`](https://www.npmjs.com/package/@zleap-ai/sag-cli): one command mounts SAG knowledge MCP in Codex or Claude Code; local Docker needs no token; remote instances use `sag auth login` without hand-editing Agent MCP config.
+- User guide “MCP guide” reworked around **SAG CLI**: recommended one-command Codex/Claude Code mount, optional Skill, fallback manual MCP config; README updated.
+- Skill (`SKILL.md` + `references/`) moved from SAG repo into `@zleap-ai/sag-cli` npm package; SAG README step 2 copies from CLI package.
 
 ## v1.4.0 · 2026-07-23
 
-- 开源版本已基于 `zleap-sag` 全新重构并采用全新 UI；旧版源码归档于 `v1` 分支，不再维护。
-- 修复部分 OpenAI 兼容模型省略 `is_valid` 时事项抽取失败的问题，并递归补齐子事项默认值。
-- 更新 SAG 品牌图标，统一 Web、macOS 与 Windows 客户端视觉；桌面安装包默认隐藏系统菜单栏。
-- README 社区入口新增 Discord，并将 Discord 与微信二维码统一移至文档底部。
-- 知识宇宙探索模式重构为「时间即飞行」：源内滚轮沿计数轴驱动相机（惯性、轴端墙、窗口
-  fire-and-forget 跟随翻页，快速飞行按速度提前补页），拖拽/旋转与 pinch 缩放正交保留。
-- 探索轴改为快照稳定的**序数计数轴**：后端时间线 canonical 序补充叙事 rank tie-break，
-  每个事件包下发 `ordinal` 与 `total_events`（timeline `schema_version` 2→3）。整本导入、
-  全部事件同一时间戳的书籍从 UUID 随机序修正为按阅读顺序探索，且滚动翻页恢复可用。
-- 近大远小改为相机相对：呈现尺寸/明暗按「节点深度 − 飞行深度」每帧计算（mesh/卡片/连线
-  三层一致），相机到达之处必然完全在场；翻页进出场改为就地凝现/原地溶解。
-- 浏览态星云 = 探索走廊：入源后星系尘埃由 GPU 拉伸为沿计数轴分布的未加载历史，已加载
-  窗口带内让位给真实节点；粒子预算与上传纪律不变。
-- 沉浸打磨：入源改为穿云潜入（相机落位走廊入口、沿轴回望纵深）；走廊自带光斑与远端
-  消融（浩瀚无墙）；高速飞行时卡片按自身形变阶段收拢为星点、停稳后展开；掠过的事件
-  保留余烬微光可回望来路；相机手势期间星云漂移冻结、入源尘埃提亮；书籍类源底部改显
-  「第 x–y 条 · 共 N 条」取代无意义的重复日期。
-- 文档上传先统一转为 Markdown：PDF 可使用 302.AI MinerU 2.5，未配置或 MinerU 失败时自动回退本地 MarkItDown，其他文件默认走 MarkItDown。
-- 302.AI 首次一键配置复用同一个 Key 启用 LLM、Embedding 与 MinerU；设置页新增文档解析配置。
-- MinerU 任务状态与解析结果可续跑、可缓存，避免后台重试或并发重新处理造成重复计费。
+- Open source rebuilt on `zleap-sag` with new UI; legacy source on `v1` branch unmaintained.
+- Fixed event extraction when some OpenAI-compatible models omit `is_valid`; recursive defaults for child events.
+- Updated SAG brand icons across web, macOS, Windows; desktop installers hide system menu bar by default.
+- README community: Discord added; Discord and WeChat QR moved to document footer.
+- Knowledge universe explore: “time as flight”—in-source scroll drives camera on count axis (inertia, axis walls, windowed fire-and-forget paging, fast-flight lookahead); drag/rotate and pinch zoom orthogonal.
+- Explore axis is snapshot-stable **ordinal count axis**: timeline canonical order plus narrative rank tie-break; each event bundle ships `ordinal` and `total_events` (timeline `schema_version` 2→3). Full-book import with identical timestamps explores in reading order instead of UUID random order; scroll paging restored.
+- Size/brightness camera-relative: computed per frame from node depth minus flight depth (mesh/card/edge); full presence where camera arrives; page transitions materialize/dissolve in place.
+- Browse nebula = explore corridor: galaxy dust GPU-stretched along count axis for unloaded history; loaded window yields to real nodes; particle budget unchanged.
+- Immersion polish: enter source through cloud dive; corridor glow and distant fade; high-speed flight cards collapse to points then expand; passed events leave ember trails; nebula drift frozen during camera gestures; book sources show “items x–y of N” instead of redundant dates.
+- Uploads normalized to Markdown: PDF via 302.AI MinerU 2.5 with MarkItDown fallback; other files default MarkItDown.
+- 302.AI one-click reuses one key for LLM, embedding, MinerU; settings add document parsing config.
+- MinerU job state and results resumable/cached to avoid duplicate billing on retries/reprocess.
+
 ## v1.3.0 · 2026-07-22
 
-- 新增 Electron 桌面客户端：macOS Apple Silicon 提供签名、公证安装包，Windows x64 暂以无签名安装包发布；两个平台均接入 GitHub Releases 稳定自动更新通道。
-- 新增公开发布流水线与一键版本脚本：完整 CI 通过后原生构建双平台产物、校验更新元数据并生成 SHA-256 校验文件。
-- 知识宇宙探索模式重构为「时间即飞行」：源内滚轮沿计数轴驱动相机（惯性、轴端墙、窗口
-  fire-and-forget 跟随翻页，快速飞行按速度提前补页），拖拽/旋转与 pinch 缩放正交保留。
-- 探索轴改为快照稳定的**序数计数轴**：后端时间线 canonical 序补充叙事 rank tie-break，
-  每个事件包下发 `ordinal` 与 `total_events`（timeline `schema_version` 2→3）。整本导入、
-  全部事件同一时间戳的书籍从 UUID 随机序修正为按阅读顺序探索，且滚动翻页恢复可用。
-- 近大远小改为相机相对：呈现尺寸/明暗按「节点深度 − 飞行深度」每帧计算（mesh/卡片/连线
-  三层一致），相机到达之处必然完全在场；翻页进出场改为就地凝现/原地溶解。
-- 浏览态星云 = 探索走廊：入源后星系尘埃由 GPU 拉伸为沿计数轴分布的未加载历史，已加载
-  窗口带内让位给真实节点；粒子预算与上传纪律不变。
-- 沉浸打磨：入源改为穿云潜入（相机落位走廊入口、沿轴回望纵深）；走廊自带光斑与远端
-  消融（浩瀚无墙）；高速飞行时卡片按自身形变阶段收拢为星点、停稳后展开；掠过的事件
-  保留余烬微光可回望来路；相机手势期间星云漂移冻结、入源尘埃提亮；书籍类源底部改显
-  「第 x–y 条 · 共 N 条」取代无意义的重复日期。
-- 文档上传先统一转为 Markdown：PDF 可使用 302.AI MinerU 2.5，未配置或 MinerU 失败时自动回退本地 MarkItDown，其他文件默认走 MarkItDown。
-- 302.AI 首次一键配置复用同一个 Key 启用 LLM、Embedding 与 MinerU；设置页新增文档解析配置。
-- MinerU 任务状态与解析结果可续跑、可缓存，避免后台重试或并发重新处理造成重复计费。
+- Electron desktop: signed/notarized macOS Apple Silicon DMG; Windows x64 unsigned installer for now; GitHub Releases stable auto-update on both platforms.
+- Public release pipeline and one-shot version script: full CI, native dual-platform builds, update metadata validation, and SHA-256 checksum files.
+- Knowledge universe explore: “time as flight”—in-source scroll drives the camera along the count axis (inertia, axis-end walls, fire-and-forget windowed paging, speed-based lookahead); drag/rotate and pinch zoom remain orthogonal.
+- Explore axis uses a snapshot-stable **ordinal count axis**: timeline canonical order plus narrative rank tie-break; each event bundle includes `ordinal` and `total_events` (timeline `schema_version` 2→3). Books where every event shared one timestamp now explore in reading order instead of UUID-random order, with scroll paging restored.
+- Camera-relative near/far sizing: visual scale and brightness from “node depth − flight depth” each frame (mesh, cards, edges aligned); full presence where the camera stops; page enter/exit is in-place materialize/dissolve.
+- Browse-mode nebula as explore corridor: galaxy dust GPU-stretched along the count axis for unloaded history; the loaded window yields to real nodes without changing particle budget or upload rules.
+- Immersion polish: enter a source through a cloud dive; corridor highlights and distant fade; high-speed flight collapses cards to points then expands on stop; passed events leave ember trails; nebula drift frozen during camera gestures; book sources show “items x–y of N” at the bottom.
+- Uploads normalized to Markdown: PDF via 302.AI MinerU 2.5 with MarkItDown fallback; other formats default to MarkItDown.
+- 302.AI first-time setup reuses one API key for LLM, embedding, and MinerU; settings add document parsing configuration.
+- MinerU task status and parse results are resumable and cacheable to avoid duplicate charges from background retries or concurrent reprocessing.
+
 ## v1.2.2 · 2026-07-09
-- 修复 v1.2.1 的 `ModelConfigPatch` 类型错误；门禁改为完整运行并取真实退出码。
 
-## v1.2.x · 终审三波
-- 对话输入框对标主流：附件菜单（图片粘贴 / 文档自动入「对话上传」知识库）、`@` 呼出知识库范围
-  多选（针对性问答 `source_ids`）、上下文占用圆环（CJK 感知 token 估算 + 可配上下文窗口）。
-- 消息 hover：复制 / 重试 / 删除 / 时间；SSE 工具事件 → 流光文字执行反馈。
-- 详情栏：官方 Resizable 拖宽（宽度记忆）、默认 Markdown 可切原文；窗口形态 crossfade +
-  可拖拽缩放（0709 回修）；宠物「小宇航员」（emoji 面罩、视口级、可关）。
+- Fixed `ModelConfigPatch` type error in v1.2.1; gate runs fully and uses real exit codes.
 
-## v1.1.0 · 图片消息
-- 视觉输入全链路：附件上传/取回端点、消息 attachments、OpenAI vision 多模态 prompt
-  （当轮 base64、历史仅文本）、composer 附图与粘贴、鉴权图片渲染。
+## v1.2.x · third review wave
 
-## v1.0.x · 设计定版
-- 破坏性操作分层（侧栏归档可逆、删除只在归档区）；键盘 focus 态全覆盖；
-  chat-live 流镜像（切页不断流 + 回附 + 生成中角标）；会话归档；上传真进度条；CI 门禁。
+- Composer aligned with mainstream: attachment menu (image paste / auto “conversation upload” KB), `@` multi-select source scope (`source_ids`), context usage ring (CJK-aware token estimate + configurable window).
+- Message hover: copy / retry / delete / timestamp; SSE tool events → shimmer execution feedback.
+- Detail panel: official Resizable width (persisted), Markdown default with raw toggle; window crossfade + draggable resize (0709 fix); optional “little astronaut” pet (emoji helmet, viewport-level, disableable).
+
+## v1.1.0 · image messages
+
+- Vision pipeline: attachment upload/fetch, message attachments, OpenAI vision multimodal prompt (base64 in-turn, text-only history), composer attachments and paste, authed image rendering.
+
+## v1.0.x · design lock
+
+- Layered destructive actions (sidebar archive reversible; delete only in archive); keyboard focus everywhere; `chat-live` stream mirror (nav without dropping stream + reattach + generating badge); thread archive; real upload progress; CI gates.
 
 ## v0.4.x
-- 信源 MCP 工具面 3→7：`list_documents / outline / grep / read` 探索原语；
-  布局高度链根修（应用型内滚动）。
 
-## v0.3.0 · 产品形态重构
-- 带知识库的 Agent 客户端：对话主入口（默认 agent=全部信源）、搜索（列表/图谱 + 动态时间线）、
-  知识库双视图、三栏详情（原文预览）、Mac 风窗口形态。
+- Source MCP tools 3→7: `list_documents / outline / grep / read` exploration primitives; layout height chain root fix (in-app scroll).
 
-## v0.2.0 · 个人向 SAG 示范
-- 收敛为单用户 Agent 模型；信源即 MCP（HTTP/stdio），Agent 可挂载外部 MCP；品牌统一为 sag。
+## v0.3.0 · product shape
+
+- Agent client with knowledge base: chat as main entry (default agent = all sources), search (list/graph + dynamic timeline), KB dual view, three-column detail (raw preview), Mac-style window chrome.
+
+## v0.2.0 · personal SAG demo
+
+- Single-user Agent model; sources as MCP (HTTP/stdio); Agent can mount external MCP; brand unified as SAG.

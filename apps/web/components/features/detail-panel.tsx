@@ -41,7 +41,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-/** 详情面板目标：引用/搜索结果的原文分块，或知识库文档（含原始文件预览）。 */
+/** Detail target: citation/search chunk text, or a knowledge document (including raw file preview). */
 export type DetailTarget =
   | {
       kind: "chunk";
@@ -59,7 +59,7 @@ interface PanelCtx {
   open: (target: DetailTarget) => void;
   close: () => void;
   toggleMaximize: () => void;
-  /** 详情 ResizablePanel 的命令句柄（放大/还原经官方 resize API） */
+  /** Imperative handle for the detail ResizablePanel (maximize/restore via official resize API). */
   panelRef: React.RefObject<ImperativePanelHandle | null>;
 }
 
@@ -98,8 +98,8 @@ export function DetailPanelProvider({ children }: { children: React.ReactNode })
   const resetPanelSize = React.useCallback(() => {
     panelRef.current?.resize(DEFAULT_PANEL_SIZE);
   }, []);
-  // 同一目标二次点击 = 关闭（toggle）。用户预期：点开某文档后再点同一个文档
-  // 应该收起面板；否则会以为"点没反应"。不同目标点击 = 切换目标，就地更新。
+  // Second click on the same target closes (toggle). Users expect re-clicking a document to collapse
+  // the panel; otherwise it feels broken. A different target switches in place.
   const open = React.useCallback((t: DetailTarget) => {
     setTarget((prev) => {
       if (prev && sameTarget(prev, t)) {
@@ -130,7 +130,7 @@ export function DetailPanelProvider({ children }: { children: React.ReactNode })
     });
   }, []);
 
-  // 切换主导航（/chat ↔ /search ↔ /knowledge…）时收起面板
+  // Close when primary navigation changes (/chat ↔ /search ↔ /knowledge…)
   const section = pathname.split("/")[1];
   const prevSection = React.useRef(section);
   React.useEffect(() => {
@@ -147,14 +147,14 @@ export function DetailPanelProvider({ children }: { children: React.ReactNode })
   );
 }
 
-/** 主内容区：面板放大时隐藏（只留左侧菜单 + 面板）。 */
+/** Main content: hidden when the detail panel is maximized (sidebar + panel only). */
 export function DetailPanelMain({ children }: { children: React.ReactNode }) {
   return <div className="h-full min-w-0 overflow-y-auto overscroll-contain">{children}</div>;
 }
 
-// ── 内容视图 ─────────────────────────────────────────────────────────
+// ── Content views ────────────────────────────────────────────────────
 
-/** 单按钮切换 Markdown 预览与原始内容，图标表示当前模式。 */
+/** Single control toggles Markdown preview vs raw content; icon reflects current mode. */
 function RenderModeToggle({
   mode,
   onChange,
@@ -186,11 +186,10 @@ function RenderModeToggle({
 }
 
 function TextBody({ text, mode }: { text: string; mode: "md" | "raw" }) {
-  // 纵向滚动由外层 DetailPanelOutlet/DetailPanelSheet 承担，避免"面板滚动条 + TextBody
-  // 滚动条"双层套嵌导致的宽度抖动。但内部宽内容（大代码块/表格/长 URL）如果没有单独的
-  // 横向出口，会顶穿容器；外层 overflow-x-hidden 会把它们裁掉表现为"右半边被截断"。
-  // 这里仅开启 overflow-x-auto —— 只作用于宽元素的横向溢出，与外层纵向滚动互不干扰。
-  // 外壳样式两种模式共用；md / raw 只换内层渲染器（ChunkedMarkdown / ChunkedRawText）。
+  // Vertical scroll lives on DetailPanelOutlet/DetailPanelSheet to avoid nested scrollbars jittering width.
+  // Wide inner content (code blocks, tables, long URLs) needs a horizontal outlet or it bursts the container;
+  // outer overflow-x-hidden would clip the right half. We only enable overflow-x-auto here for wide overflow,
+  // independent of outer vertical scroll. Shell styles are shared; md/raw swap inner renderers only.
   return (
     <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-md border bg-muted/30 p-4">
       {mode === "md" ? (
@@ -243,7 +242,7 @@ function ChunkView({
     return () => {
       alive = false;
     };
-    // 只依赖真正会变的字段，target 本身每次点击都是新对象引用；t 是每次渲染新引用（tRef 兜底）。
+    // Depend on fields that actually change; each click passes a new target reference; t is fresh each render (tRef fallback).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target.sourceId, target.chunkId, target.heading]);
 
@@ -263,7 +262,7 @@ function ChunkView({
     const evidenceSource = meta?.sourceName ?? target.sourceName ?? t("chunk.source");
     return (
       <div className="flex min-w-0 flex-col gap-5">
-        <section className="rounded-lg border border-amber-500/20 bg-amber-500/[0.07] p-3.5 shadow-sm dark:border-amber-300/20 dark:bg-amber-300/[0.07]">
+        <section className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.07] p-3.5 shadow-soft dark:border-amber-300/20 dark:bg-amber-300/[0.07]">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <Link
               href={`/knowledge/${target.sourceId}`}
@@ -293,7 +292,7 @@ function ChunkView({
           )}
         </section>
 
-        <section className="rounded-lg border bg-background/75 p-3.5 shadow-sm">
+        <section className="rounded-2xl border border-border/80 bg-card/80 p-3.5 shadow-soft">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h4 className="text-xs font-medium text-muted-foreground">
@@ -442,7 +441,7 @@ function OriginalDocumentPreview({
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      /* 提示由浏览器兜底 */
+      /* Tooltip from browser default */
     }
   }
 
@@ -612,10 +611,9 @@ export function DocumentPreview({ doc }: { doc: Doc }) {
         <TabsTrigger value="parsed">{t("tabs.parsed")}</TabsTrigger>
         <TabsTrigger value="original">{t("tabs.original")}</TabsTrigger>
       </TabsList>
-      {/* forceMount 让两个 tab 内容都保持挂载，切换只是 CSS 显隐；避免解析 tab 每次
-          切换都重新 fetch/重新分块渲染导致的闪屏抖动。TabsContent 在非激活时会带
-          `hidden` 属性（等同 display:none），不占布局空间。
-          min-w-0：flex 子项默认 min-width:auto 会被内容撑破容器，导致侧栏「右半边被截断」。 */}
+      {/* forceMount keeps both tab bodies mounted; switching is CSS visibility only, avoiding refetch/chunk
+          flicker on each parsed-content tab change. Inactive TabsContent uses `hidden` (display:none).
+          min-w-0 stops flex children from blowing width and clipping the right half. */}
       <TabsContent
         value="parsed"
         forceMount
@@ -714,7 +712,7 @@ export function DocumentDetailContent({
   );
 }
 
-// ── 面板外壳 ─────────────────────────────────────────────────────────
+// ── Panel chrome ─────────────────────────────────────────────────────
 
 function PanelBody({ target }: { target: DetailTarget }) {
   return target.kind === "chunk" ? (
@@ -724,10 +722,9 @@ function PanelBody({ target }: { target: DetailTarget }) {
   );
 }
 
-/** lg 断点（详情栏 内嵌/Sheet 的分界）。
- *  阈值 900 刻意小于桌面窗口 minWidth（main.ts 960），保证桌面端在任何窗口尺寸都停留
- *  在内嵌 Resizable 分栏；避免用户拖窗口时在断点两侧反复触发 Sheet ↔ 分栏切换、造成
- *  侧栏抖动与布局错乱。Web 端窄浏览器（<900px）仍进入 Sheet 覆盖层。 */
+/** lg breakpoint (inline detail rail vs Sheet).
+ *  900 is intentionally below desktop minWidth (main.ts 960) so the embedded Resizable rail
+ *  stays active at any desktop size, avoiding Sheet ↔ rail thrash when resizing. Narrow web (<900px) uses Sheet. */
 export function useIsLgUp(): boolean {
   const [isLg, setIsLg] = React.useState(true);
   React.useEffect(() => {
@@ -740,7 +737,7 @@ export function useIsLgUp(): boolean {
   return isLg;
 }
 
-/** 小屏详情：Sheet 覆盖层。 */
+/** Small screens: detail Sheet overlay. */
 export function DetailPanelSheet() {
   const t = useTranslations("DetailPanel");
   const { target, close } = useDetailPanel();
@@ -759,7 +756,7 @@ export function DetailPanelSheet() {
   );
 }
 
-/** 桌面详情：Resizable 面板内的内容（宽度由外层官方组件管理）。 */
+/** Desktop detail: content inside the Resizable panel (width managed by the outer library). */
 export function DetailPanelOutlet() {
   const t = useTranslations("DetailPanel");
   const { target, maximized, close, toggleMaximize } = useDetailPanel();
@@ -798,11 +795,9 @@ export function DetailPanelOutlet() {
       </div>
       <div
         className={cn(
-          // scrollbar-gutter: stable 预留滚动条位置，避免内容变长/变短时滚动条闪现
-          // 导致侧栏可用宽度瞬间抖动、连带 tab 与 markdown 换行错位。
-          // min-w-0 保证 flex 子项不会被内部宽内容撑破父面板宽度；宽内容由 TextBody 的
-          // overflow-x-auto 处理横向出口，此处**不**用 overflow-x-hidden，
-          // 否则内部 grid（如 TabsList）在某些计算路径下可能被裁掉，表现为 tabs 消失。
+          // scrollbar-gutter: stable reserves gutter space so scrollbar appear/disappear does not jitter width.
+          // min-w-0 prevents flex children from blowing the panel; wide content scrolls horizontally in TextBody.
+          // Avoid overflow-x-hidden here or grids like TabsList can be clipped and tabs vanish.
           "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 [scrollbar-gutter:stable]",
           maximized && "mx-auto w-full max-w-4xl",
         )}

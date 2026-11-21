@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
@@ -28,7 +29,6 @@ import {
 } from "@/components/features/folder-import-dialog";
 import { RetrievalTestDialog } from "@/components/features/retrieval-test-dialog";
 import { SourceIdCopy } from "@/components/features/source-id-copy";
-import { SourceGraph } from "@/components/features/source-graph";
 import { SyncPanel } from "@/components/features/sync-panel";
 import { UploadZone } from "@/components/features/upload-zone";
 import { useSourceContent } from "@/components/features/use-source-content";
@@ -52,6 +52,21 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+
+const SourceGraph = dynamic(
+  () =>
+    import("@/components/features/source-graph").then((module) => ({
+      default: module.SourceGraph,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-72 items-center justify-center">
+        <Spinner className="size-5" />
+      </div>
+    ),
+  },
+);
 
 type ContentView = "list" | "graph" | "graph3d";
 
@@ -112,7 +127,7 @@ export default function SourceDetailPage() {
         graphViewActive && "flex h-full min-h-0 flex-col overflow-hidden",
       )}
     >
-      <div className="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b px-4 py-5 md:px-6">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-border/70 bg-card/50 px-4 py-5 backdrop-blur-sm md:px-6">
         <div className="min-w-0">
           <Link
             href="/knowledge"

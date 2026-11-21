@@ -28,7 +28,6 @@ const releaseTestEnvironment = Object.freeze({
 const releaseFiles = [
   "CHANGELOG.md",
   "README.md",
-  "README-CN.md",
   "apps/api/sag_api/__init__.py",
   "apps/desktop/package.json",
   "apps/desktop/package-lock.json",
@@ -174,7 +173,6 @@ async function createFixture(t) {
     "# Changelog\n\n## Unreleased\n\n- next public change\n\n## v1.2.2 · 2026-01-01\n\n- previous release\n",
   );
   await writeFile(path.join(repository, "README.md"), "SAG-v1.2.2-18181b\n");
-  await writeFile(path.join(repository, "README-CN.md"), "SAG-v1.2.2-18181b\n");
   await mkdir(path.join(repository, "apps", "api", "sag_api"), { recursive: true });
   await writeFile(
     path.join(repository, "apps", "api", "sag_api", "__init__.py"),

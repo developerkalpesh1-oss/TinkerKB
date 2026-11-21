@@ -53,8 +53,8 @@ export function createUpdaterController(
     const window = getWindow();
     if (!window || window.isDestroyed()) return;
     const buttons = presentation.actionLabel
-      ? ["知道了", presentation.actionLabel]
-      : ["知道了"];
+      ? ["OK", presentation.actionLabel]
+      : ["OK"];
     try {
       const result = await dialog.showMessageBox(window, {
         type: "error",

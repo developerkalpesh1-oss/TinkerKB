@@ -15,7 +15,6 @@
     "CONTRIBUTING.md": "9943f8bd35eee4f01fb9d84fd31101ea6e5e53d2424b90f7574ed0a547fa3655",
     "LICENSE": "5eb28d3a0028836e775d1b489b05b82f375ce9f9fbc4604dcd76126b239ae660",
     "Makefile": "4d80c6ee271794ac39247a1b962181adb469167cbd021c86021bf391ba20b06a",
-    "README-CN.md": "0df5e09fd56ad0f771b8f0fd5f2ec4fd666205390710a5e798f8d0264e186c45",
     "README.md": "a56374b0b538074c88d1e268df563b77ee388582e7db688cfcc01afe35eefda0",
     "apps/api/.dockerignore": "bf7dcb7b0ed573d433e52304226dd6ffa04e78ad565d95a5ac16fb9c5f28e838",
     "apps/api/.env.example": "07093e795afe04819bc42cdaaa54c12fd4dc081daf3af358f1cfe31b0497a0da",

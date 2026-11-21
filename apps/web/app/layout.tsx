@@ -20,7 +20,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
   return (
     <html lang={localeDocumentTag(locale)} suppressHydrationWarning className={fontVars}>
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      <body
+        className="h-full overflow-x-hidden bg-background text-foreground antialiased"
+        suppressHydrationWarning
+      >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>

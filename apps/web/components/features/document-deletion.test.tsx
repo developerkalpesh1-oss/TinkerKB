@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { BackgroundJob, Doc, Source } from "@/lib/types";
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import { DocumentList } from "./document-list";
 import { useSourceContent } from "./use-source-content";
 import { OctxExportProvider } from "./octx-export-provider";
@@ -70,21 +70,23 @@ function Controls({ variant }: { variant: "normal" | "compact" }) {
 }
 
 it.each(["normal", "compact"] as const)("discovers paused cleanup and continues manually in the %s list", async (variant) => {
-  await act(async () => root.render(<NextIntlClientProvider locale="zh-CN" timeZone="UTC" messages={messages}>
+  await act(async () => root.render(<NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
     <OctxExportProvider><Controls variant={variant} /></OctxExportProvider>
   </NextIntlClientProvider>));
-  expect(container.textContent).toContain("等待手动继续删除");
+  expect(container.textContent).toContain("Waiting for manual continuation");
   await act(async () => vi.advanceTimersByTimeAsync(5000));
   expect(reads).toBe(1);
   expect(requests).toEqual([]);
-  const open = container.querySelector<HTMLButtonElement>('button[title="查看详情与原文预览"], button[title="查看文档"]');
+  const open = container.querySelector<HTMLButtonElement>(
+    'button[title="View details and original content"], button[title="View document"]',
+  );
   expect(open?.disabled).toBe(true);
-  const resume = container.querySelector<HTMLButtonElement>('button[title="继续删除"]');
+  const resume = container.querySelector<HTMLButtonElement>('button[title="Continue deletion"]');
   expect(resume?.disabled).toBe(false);
   await act(async () => resume!.click());
   expect(requests).toEqual(["/api/v1/sources/source-1/documents/document-1"]);
-  expect(container.textContent).toContain("正在删除");
-  expect(container.querySelector<HTMLButtonElement>('button[title="继续删除"]')?.disabled).toBe(true);
+  expect(container.textContent).toContain("Deleting…");
+  expect(container.querySelector<HTMLButtonElement>('button[title="Continue deletion"]')?.disabled).toBe(true);
   finished = true;
   current = { ...current, deletion_job: { ...cleanup, status: "succeeded", progress: 1 } };
   await act(async () => vi.advanceTimersByTimeAsync(4100));

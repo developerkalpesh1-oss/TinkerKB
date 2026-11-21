@@ -34,14 +34,14 @@ def result(*hits: SearchHit, events: tuple[SearchHit, ...] = ()) -> SearchResult
 async def test_search_maps_fast_mode_to_contract_20_and_stable_evidence() -> None:
     engine = FakeEngine(result(SearchHit(
         id="hit-1", data_source_id="product-docs", source_id="manual", chunk_id="chunk-1",
-        title="上传说明", content="中文内容", score=0.91,
+        title="Upload guide", content="sample content", score=0.91,
     )))
     adapter = SearchAdapter(FakePool(engine), EvidenceRefCodec({"product-docs"}), {"product-docs"}, max_results=20, max_excerpt_chars=200)
 
-    value = await adapter.search(SearchParams(query="DW-2412P30 上传限制", namespaces=("product-docs",), mode="fast", limit=8))
+    value = await adapter.search(SearchParams(query="DW-2412P30 upload limit", namespaces=("product-docs",), mode="fast", limit=8))
 
     request = engine.requests[0]
-    assert request.query == "DW-2412P30 上传限制"
+    assert request.query == "DW-2412P30 upload limit"
     assert request.scope.data_source_ids == ("product-docs",)
     assert request.options.strategy == "vector"
     assert request.options.top_k == 8
@@ -51,8 +51,8 @@ async def test_search_maps_fast_mode_to_contract_20_and_stable_evidence() -> Non
         "evidenceRef": EvidenceRefCodec({"product-docs"}).encode_from_parts("product-docs", "manual", "chunk-1"),
         "namespaceId": "product-docs",
         "sourceId": "manual",
-        "title": "上传说明",
-        "excerpt": "中文内容",
+        "title": "Upload guide",
+        "excerpt": "sample content",
         "score": 0.91,
     }
 
@@ -61,7 +61,7 @@ async def test_search_maps_fast_mode_to_contract_20_and_stable_evidence() -> Non
 async def test_search_precise_mode_caps_deduplicates_and_truncates() -> None:
     duplicate = SearchHit(id="2", data_source_id="a", source_id="s", chunk_id="c", content="second")
     engine = FakeEngine(result(
-        SearchHit(id="1", data_source_id="a", source_id="s", chunk_id="c", content="😀中文abcdef"),
+        SearchHit(id="1", data_source_id="a", source_id="s", chunk_id="c", content="😀sampleabcdef"),
         duplicate,
         SearchHit(id="3", data_source_id="a", source_id="s", chunk_id="d", content="other"),
     ))
@@ -71,7 +71,7 @@ async def test_search_precise_mode_caps_deduplicates_and_truncates() -> None:
 
     assert engine.requests[0].options.strategy == "full_expand"
     assert engine.requests[0].options.top_k == 1
-    assert [item["excerpt"] for item in value["evidences"]] == ["😀中文a"]
+    assert [item["excerpt"] for item in value["evidences"]] == ["😀samplea"]
 
 
 @pytest.mark.asyncio

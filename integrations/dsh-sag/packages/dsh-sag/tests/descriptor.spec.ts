@@ -5,14 +5,14 @@ describe('parseConnectionDescriptor', () => {
   it('accepts schema version 1 and rejects secrets or unknown versions', () => {
     expect(parseConnectionDescriptor({
       schemaVersion: 1,
-      name: '我的 SAG',
+      name: 'My SAG',
       apiUrl: 'http://127.0.0.1:8000/api/v1/',
       mcpUrl: 'http://127.0.0.1:8000/mcp/',
       accessToken: 'sag_local_value',
       defaultSourceId: null,
     })).toMatchObject({
       schemaVersion: 1,
-      name: '我的 SAG',
+      name: 'My SAG',
       apiUrl: 'http://127.0.0.1:8000/api/v1',
       mcpUrl: 'http://127.0.0.1:8000/mcp/',
     })

@@ -103,7 +103,7 @@ function activityTone(activity: PetAgentActivity): PetAgentSpeechTone {
 
 /**
  * Stateful game-character API. Commands are chainable:
- * `new PetAgent({ name: "小智", avatar: "@_@", size: 1 }).left().say("找到啦").jump()`.
+ * `new PetAgent({ name: "Spark", avatar: "@_@", size: 1 }).left().say("Found it!").jump()`.
  */
 export class PetAgent {
   private listeners = new Set<Listener>();

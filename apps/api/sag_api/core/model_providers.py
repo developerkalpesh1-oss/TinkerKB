@@ -11,7 +11,18 @@ from dataclasses import asdict, dataclass
 from types import MappingProxyType
 from typing import Literal
 
-ModelProviderId = Literal["openai", "anthropic", "gemini", "responses"]
+ModelProviderId = Literal["openai", "openrouter", "anthropic", "gemini", "responses"]
+
+_OPENROUTER_MODELS = (
+    "openai/gpt-4o-mini",
+    "openai/gpt-4o",
+    "anthropic/claude-sonnet-4",
+    "google/gemini-2.5-flash",
+    "google/gemini-2.5-pro",
+    "deepseek/deepseek-chat-v3-0324",
+    "meta-llama/llama-3.3-70b-instruct",
+    "qwen/qwen3-235b-a22b-2507",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +38,8 @@ class ModelProviderSpec:
     temperature_configurable: bool
     can_reuse_embedding_credentials: bool
     api_key_placeholder: str
+    suggested_models: tuple[str, ...] = ()
+    default_embedding_model: str | None = None
 
     def route_model(self, model: str) -> str:
         normalized = model.strip()
@@ -39,6 +52,7 @@ class ModelProviderSpec:
     def to_public_dict(self) -> dict[str, object]:
         value = asdict(self)
         value.pop("litellm_prefix")
+        value["suggested_models"] = list(self.suggested_models)
         return value
 
 
@@ -55,6 +69,21 @@ _PROVIDER_SPECS = (
         temperature_configurable=True,
         can_reuse_embedding_credentials=True,
         api_key_placeholder="sk-…",
+    ),
+    ModelProviderSpec(
+        id="openrouter",
+        display_name="OpenRouter",
+        protocol="openai_chat_completions",
+        litellm_prefix="openrouter",
+        default_model="openai/gpt-4o-mini",
+        default_base_url="https://openrouter.ai/api/v1",
+        default_context_window=128_000,
+        default_temperature=0.3,
+        temperature_configurable=True,
+        can_reuse_embedding_credentials=True,
+        api_key_placeholder="sk-or-…",
+        suggested_models=_OPENROUTER_MODELS,
+        default_embedding_model="openai/text-embedding-3-small",
     ),
     ModelProviderSpec(
         id="anthropic",

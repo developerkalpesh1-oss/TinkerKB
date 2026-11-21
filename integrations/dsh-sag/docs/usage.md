@@ -1,6 +1,6 @@
 # Using dsh-sag
 
-[简体中文](usage.zh.md) · [Integration overview](../README.md)
+[Integration overview](../README.md)
 
 `@zleap-ai/dsh-sag` lets DeepSeek Harness search and read your SAG knowledge base, upload files, save text, and manage sources and documents. Its source is maintained in SAG, with independent npm versions and releases.
 
@@ -28,7 +28,7 @@ dsh plugin --profile web exec dsh-sag doctor
 dsh --profile web
 ```
 
-Once `doctor` reports `SAG 已连接`, use SAG in the dsh conversation. Local discovery usually connects automatically without manual credentials.
+Once `doctor` reports `SAG is connected`, use SAG in the dsh conversation. Local discovery usually connects automatically without manual credentials.
 
 ## Save a connection
 

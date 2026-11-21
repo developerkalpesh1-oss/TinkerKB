@@ -13,7 +13,7 @@ const nextConfig = {
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   eslint: { ignoreDuringBuilds: true },
   async redirects() {
-    // v0.3 客户端形态：旧路由 → 新 IA
+    // v0.3 client shell: legacy routes → new IA
     return [
       { source: "/overview", destination: "/chat", permanent: false },
       { source: "/assistants", destination: "/chat", permanent: false },

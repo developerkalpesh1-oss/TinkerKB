@@ -1,4 +1,4 @@
-export const locales = ["zh-CN", "en-US"] as const;
+export const locales = ["en-US"] as const;
 
 export type AppLocale = (typeof locales)[number];
 
@@ -10,25 +10,8 @@ export function isAppLocale(value: unknown): value is AppLocale {
   return typeof value === "string" && locales.includes(value as AppLocale);
 }
 
-export function localeFromAcceptLanguage(value: string | null | undefined): AppLocale {
-  if (!value) return defaultLocale;
-  const preferred = value
-    .split(",")
-    .map((entry, index) => {
-      const [rawTag, ...parameters] = entry.trim().split(";");
-      const qualityParameter = parameters
-        .map((parameter) => parameter.trim().match(/^q\s*=\s*(0(?:\.\d+)?|1(?:\.0+)?)$/i))
-        .find(Boolean);
-      const quality = qualityParameter ? Number(qualityParameter[1]) : 1;
-      return { tag: rawTag?.trim().toLowerCase() ?? "", quality, index };
-    })
-    .filter((entry) => entry.tag && entry.quality > 0)
-    .sort((left, right) => right.quality - left.quality || left.index - right.index);
-
-  for (const { tag } of preferred) {
-    if (tag === "*" || tag === "zh" || tag.startsWith("zh-")) return "zh-CN";
-    if (tag === "en" || tag.startsWith("en-")) return "en-US";
-  }
+/** Always resolve to English; Accept-Language is ignored. */
+export function localeFromAcceptLanguage(_value?: string | null): AppLocale {
   return defaultLocale;
 }
 

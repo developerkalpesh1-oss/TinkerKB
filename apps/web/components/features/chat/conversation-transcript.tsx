@@ -19,7 +19,7 @@ export interface ConversationTranscriptMessage {
   citations?: Citation[];
   steps?: AgentActivityStep[];
   sourceScope?: MessageSourceScope[] | null;
-  /** 失败/取消气泡的错误说明；有值时以警示样式显示在正文下方。 */
+  /** Error note for failed/cancelled bubbles; rendered below the body when set. */
   errorMessage?: string;
 }
 

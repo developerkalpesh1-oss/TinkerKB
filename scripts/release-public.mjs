@@ -24,7 +24,6 @@ const unsupportedTargetOverrides = [
 const releaseFiles = [
   "CHANGELOG.md",
   "README.md",
-  "README-CN.md",
   "apps/api/sag_api/__init__.py",
   "apps/desktop/package.json",
   "apps/desktop/package-lock.json",
@@ -129,7 +128,7 @@ function assertReleaseMetadata(version) {
     fail(`apps/api/sag_api/__init__.py has version ${apiVersion()}, expected ${version}`);
   }
 
-  for (const readme of ["README.md", "README-CN.md"]) {
+  for (const readme of ["README.md"]) {
     if (!readText(readme).includes(`SAG-v${version}-18181b`)) {
       fail(`${readme} does not contain the v${version} version badge`);
     }
@@ -433,7 +432,6 @@ function writeReleaseFiles(currentVersion, version) {
   bumpJsonVersion("apps/web/package-lock.json", version, { lockfile: true });
   bumpApiVersion(currentVersion, version);
   replaceVersionBadge("README.md", currentVersion, version);
-  replaceVersionBadge("README-CN.md", currentVersion, version);
   updateChangelog(version);
   assertReleaseMetadata(version);
 }

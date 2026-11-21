@@ -5,6 +5,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -25,9 +26,9 @@ export function ThemeToggle({ className }: { className?: string } = {}) {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant="ghost"
+            variant="outline"
             size="icon"
-            className={className}
+            className={cn("rounded-xl", className)}
             aria-label={t("switchAria")}
             onClick={() => setTheme(isDark ? "light" : "dark")}
           >

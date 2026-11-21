@@ -13,7 +13,7 @@ from dsh_sag_runtime.protocol import ReadParams, SearchParams
 from dsh_sag_runtime.read import ReadAdapter
 from dsh_sag_runtime.search import SearchAdapter
 
-CONTENT = "# 上传说明\n\nDW-2412P30 单文件上传上限为 100 MiB。"
+CONTENT = "# Upload guide\n\nDW-2412P30 single-file upload limit is 100 MiB."
 
 
 def vector(text: str) -> list[float]:
@@ -41,9 +41,9 @@ async def test_real_015_storage_search_read_and_shutdown(monkeypatch, tmp_path) 
         return {
             "type": "response",
             "data": {"items": [{
-                "title": "单文件上传限制",
-                "content": "DW-2412P30 的上传上限是 100 MiB。",
-                "entities": [{"type": "product", "name": "DW-2412P30", "description": "产品型号"}],
+                "title": "Single-file upload limit",
+                "content": "DW-2412P30 upload limit is 100 MiB.",
+                "entities": [{"type": "product", "name": "DW-2412P30", "description": "product model"}],
                 "is_valid": True,
             }]},
         }
@@ -70,7 +70,7 @@ async def test_real_015_storage_search_read_and_shutdown(monkeypatch, tmp_path) 
         source=ArticleSource(
             content=CONTENT,
             descriptor=SourceDescriptor(
-                data_source_id=namespace, source_id=source, source_type="article", title="上传说明",
+                data_source_id=namespace, source_id=source, source_type="article", title="Upload guide",
             ),
         ),
         extraction_options=ExtractionOptions(contract="minimal"),
@@ -85,7 +85,7 @@ async def test_real_015_storage_search_read_and_shutdown(monkeypatch, tmp_path) 
     search = SearchAdapter(pool, codec, {namespace}, max_results=5, max_excerpt_chars=200)
     read = ReadAdapter(pool, codec, max_read_chars=200, max_events=5)
     try:
-        found = await search.search(SearchParams(query="DW-2412P30 上传限制", namespaces=(namespace,), mode="fast", limit=5))
+        found = await search.search(SearchParams(query="DW-2412P30 upload limit", namespaces=(namespace,), mode="fast", limit=5))
         assert found["evidences"]
         page = await read.read(ReadParams(
             evidenceRef=found["evidences"][0]["evidenceRef"], offset=0, maxChars=200, includeEvents=True,

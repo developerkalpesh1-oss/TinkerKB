@@ -39,7 +39,7 @@ function task(serverTransfer: OctxTransfer, autoDownloaded = false): PersistedOc
     {
       transferId: serverTransfer.id,
       sourceId: "source-1",
-      sourceName: "产品手册",
+      sourceName: "Product manual",
       filenameHint: "manual",
       createdAt: "2026-08-11T01:00:00Z",
     },
@@ -138,7 +138,7 @@ describe("OCTX export task manager", () => {
       now: () => "2026-08-11T02:00:00Z",
     });
 
-    await manager.start("source-1", "产品手册");
+    await manager.start("source-1", "Product manual");
 
     expect(manager.snapshot()[0]).toMatchObject({
       autoDownloaded: false,
@@ -189,11 +189,11 @@ describe("OCTX export task manager", () => {
     });
 
     await manager.hydrate();
-    await manager.start("source-1", "产品手册");
+    await manager.start("source-1", "Product manual");
     await manager.confirmReadyOnly("transfer-1", "signed");
     await manager.cancel("transfer-1");
 
-    await manager.start("source-1", "产品手册");
+    await manager.start("source-1", "Product manual");
     await manager.cancelDecision("transfer-1", "signed");
 
     expect(startExport).toHaveBeenCalledWith("source-1");

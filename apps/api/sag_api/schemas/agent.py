@@ -48,7 +48,7 @@ class BindingOut(BaseModel):
 
 
 class ThreadCreate(BaseModel):
-    title: str = "新会话"
+    title: str = "New chat"
 
 
 class ThreadUpdate(BaseModel):

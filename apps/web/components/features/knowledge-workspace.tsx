@@ -41,10 +41,12 @@ type View = "grid" | "list";
 type KnowledgeWorkspaceVariant = "normal" | "compact";
 
 export async function loadKnowledgeWorkspace(
-  variant: KnowledgeWorkspaceVariant,
+  _variant: KnowledgeWorkspaceVariant,
   loader: Pick<ReturnType<typeof useKnowledgeWorkspace>, "ensureLoaded" | "refresh">,
 ) {
-  return variant === "normal" ? loader.refresh() : loader.ensureLoaded();
+  // Soft navigation should reuse the session sources cache; explicit Refresh
+  // buttons still call loader.refresh().
+  return loader.ensureLoaded();
 }
 
 export function SourceRow({ source, first, onChanged }: { source: Source; first: boolean; onChanged?: () => void }) {
@@ -66,7 +68,7 @@ export function SourceRow({ source, first, onChanged }: { source: Source; first:
       >
         <span className="sr-only">{source.name}</span>
       </Link>}
-      <div className="pointer-events-none relative z-10 grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+      <div className="pointer-events-none relative z-10 grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--tk-lavender))] text-primary dark:bg-muted dark:text-muted-foreground">
         <Layers className="size-4" />
       </div>
       <div className="pointer-events-none relative z-10 min-w-0 flex-1">
@@ -105,7 +107,7 @@ function CompactSourceRow({
   const { timezone } = useApp();
   const deletion = useSourceDeletion(source, onChanged);
   if (deletion.active) {
-    return <div className="flex flex-wrap items-center gap-3 rounded-lg px-2.5 py-2.5">
+    return <div className="flex flex-wrap items-center gap-3 rounded-2xl px-2.5 py-2.5">
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{source.name}</span>
       <SourceDeletionStatus deletion={deletion} />
     </div>;
@@ -114,9 +116,9 @@ function CompactSourceRow({
     <button
       type="button"
       onClick={() => onOpen(source)}
-      className="group/source flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+      className="group/source flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover/source:text-foreground">
+      <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--tk-lavender))] text-primary transition-colors group-hover/source:shadow-soft dark:bg-muted dark:text-muted-foreground">
         <Layers className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -282,7 +284,7 @@ export function KnowledgeWorkspace({
               className="min-h-0 flex-1 overflow-y-auto p-2"
             >
               {error && (
-                <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-destructive/8 px-3 py-2 text-xs text-destructive">
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-destructive/20 bg-destructive/8 px-3 py-2 text-xs text-destructive shadow-soft">
                   <span className="truncate">{error}</span>
                   <button type="button" onClick={() => void refresh()} className="font-medium">
                     {t("retry")}
@@ -292,12 +294,12 @@ export function KnowledgeWorkspace({
               {sources === null ? (
                 <div className="space-y-2 p-1">
                   {Array.from({ length: 4 }).map((_, index) => (
-                    <Skeleton key={index} className="h-14 rounded-lg" />
+                    <Skeleton key={index} className="h-14 rounded-2xl" />
                   ))}
                 </div>
               ) : sources.length === 0 ? (
                 <div className="flex min-h-56 flex-col items-center justify-center px-6 text-center">
-                  <div className="grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground">
+                  <div className="grid size-10 place-items-center rounded-2xl bg-[hsl(var(--tk-lavender))] text-primary shadow-soft dark:bg-muted dark:text-muted-foreground">
                     <Layers className="size-4" />
                   </div>
                   <p className="mt-3 text-sm font-medium">{t("emptyTitle")}</p>
@@ -333,6 +335,7 @@ export function KnowledgeWorkspace({
 
   return (
     <div className={cn(styles.workspace, "flex flex-col gap-6 p-4 md:p-6")}>
+      <div className="tk-ambient-panel flex flex-col gap-6 p-4 sm:p-5">
       <input
         ref={importFileRef}
         type="file"
@@ -394,7 +397,7 @@ export function KnowledgeWorkspace({
 
       <div>
         {error && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/8 px-4 py-3 text-sm text-destructive">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-destructive/20 bg-destructive/8 px-4 py-3 text-sm text-destructive shadow-soft">
             <span>{error}</span>
             <Button variant="outline" size="sm" onClick={() => void refresh()}>
               {t("retry")}
@@ -404,7 +407,7 @@ export function KnowledgeWorkspace({
         {sources === null ? (
           <div className={styles.sourceGrid}>
             {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-[168px]" />
+              <Skeleton key={index} className="h-[168px] rounded-2xl" />
             ))}
           </div>
         ) : sources.length === 0 ? (
@@ -421,12 +424,13 @@ export function KnowledgeWorkspace({
             ))}
           </div>
         ) : (
-          <div className="animate-fade-in overflow-hidden rounded-lg border">
+          <div className="animate-fade-in overflow-hidden rounded-2xl border border-[#E5E7EB] bg-card shadow-soft dark:border-border">
             {sources.map((source, index) => (
               <SourceRow key={source.id} source={source} first={index === 0} onChanged={refresh} />
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

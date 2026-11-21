@@ -38,6 +38,29 @@ class DeepSeekQuickModelSetupRequest(QuickModelSetupRequest):
     embedding_api_key: str = Field(min_length=1, max_length=500)
 
 
+class OpenRouterModelsRequest(BaseModel):
+    """Draft credentials for OpenRouter model discovery (never persisted)."""
+
+    api_key: str | None = Field(default=None, max_length=8192, repr=False)
+    base_url: str | None = Field(default=None, max_length=500)
+    query: str = Field(default="", max_length=200)
+    vendor: str = Field(default="", max_length=100)
+    refresh: bool = False
+
+    @field_validator("api_key", "base_url")
+    @classmethod
+    def strip_optional_secrets(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @field_validator("query", "vendor")
+    @classmethod
+    def strip_filters(cls, value: str) -> str:
+        return value.strip()
+
+
 class SystemPreferencesUpdate(BaseModel):
     timezone: str = Field(min_length=1, max_length=100)
 

@@ -62,7 +62,7 @@ async function base() {
 const config = {
   mode: 'embedded' as const,
   pythonCommand: 'python3', envFile: '/config/sag.env', cwd: '/runtime',
-  namespaces: [{ id: 'product-docs', label: '产品文档' }],
+  namespaces: [{ id: 'product-docs', label: 'Product docs' }],
 }
 
 // A focused volatile-config fixture; actual SettingsForms/profile persistence is

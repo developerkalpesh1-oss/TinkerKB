@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import type { Doc } from "@/lib/types";
 import { DocumentPreview } from "./detail-panel";
 
 const importedPdf: Doc = {
   id: "doc-1",
   source_id: "source-1",
-  filename: "技术报告.pdf",
+  filename: "technical-report.pdf",
   content_type: "application/pdf",
   size_bytes: 123,
   status: "ready",
@@ -28,14 +28,14 @@ const importedPdf: Doc = {
 describe("OCTX document preview", () => {
   it("explains why the original PDF is unavailable and offers parsed content", () => {
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <DocumentPreview doc={importedPdf} />
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain("此文档来自 OCTX 数据包");
-    expect(html).toContain("未包含原始 PDF 文件");
-    expect(html).toContain("查看解析内容");
-    expect(html).not.toContain(">下载</button>");
+    expect(html).toContain("imported from an OCTX package");
+    expect(html).toContain("not the original PDF bytes");
+    expect(html).toContain("View parsed content");
+    expect(html).not.toContain(">Download</button>");
   });
 });

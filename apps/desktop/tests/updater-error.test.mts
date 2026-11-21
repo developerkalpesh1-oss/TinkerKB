@@ -9,13 +9,13 @@ test("guides signature-mismatched test builds to the official download", () => {
   const presentation = describeUpdaterError(
     new Error(
       "Code signature at URL file:///tmp/SAG.app/ did not pass validation: "
-      + "代码未能满足指定的代码要求",
+      + "code requirements were not met",
     ),
   );
 
   assert.equal(presentation.kind, "signature-mismatch");
-  assert.match(presentation.message, /无法验证正式更新包的签名/);
-  assert.match(presentation.detail, /覆盖安装一次/);
+  assert.match(presentation.message, /cannot verify the signature on the official update package/);
+  assert.match(presentation.detail, /reinstall once/);
   assert.equal(
     presentation.actionUrl,
     "https://github.com/Zleap-AI/SAG/releases",

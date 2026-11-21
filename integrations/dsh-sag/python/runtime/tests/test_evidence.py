@@ -4,10 +4,10 @@ from dsh_sag_runtime.evidence import EvidenceLocator, EvidenceRefCodec
 
 
 def test_evidence_ref_round_trips_unicode_across_codec_instances() -> None:
-    locator = EvidenceLocator(namespace_id="产品文档", source_id="手册/一", chunk_id="片段-1")
-    encoded = EvidenceRefCodec({"产品文档"}).encode(locator)
+    locator = EvidenceLocator(namespace_id="Product docs", source_id="manual/part-1", chunk_id="chunk-1")
+    encoded = EvidenceRefCodec({"Product docs"}).encode(locator)
 
-    assert EvidenceRefCodec({"产品文档"}).decode(encoded) == locator
+    assert EvidenceRefCodec({"Product docs"}).decode(encoded) == locator
 
 
 @pytest.mark.parametrize("value", ["!", "e30", "eyJ2IjoyfQ", "eyJ2IjoxLCJuIjoieCJ9"])

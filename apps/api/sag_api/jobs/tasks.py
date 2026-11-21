@@ -715,7 +715,7 @@ async def _process_document_unlocked(
         parser_state = (job.payload or {}).get("document_parser")
         parser_failed = parser_stage and isinstance(parser_state, dict)
         if parser_failed:
-            public_message = _redact_parser_reason(message) or "文档解析失败"
+            public_message = _redact_parser_reason(message) or "Document parsing failed"
             # 有解析器上下文的普通解析失败与回退失败都要落 parser_status=failed：
             # 只处理 fallback_failed 会让“AnyDoc 直接失败”在文档上仍显示 done。
             parser_failure_values = _parser_state_values(parser_state)

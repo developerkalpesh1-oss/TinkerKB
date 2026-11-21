@@ -28,7 +28,7 @@ export function formatDate(
   value: string,
   timeZone = DEFAULT_TIME_ZONE,
   options: Intl.DateTimeFormatOptions = { dateStyle: "medium" },
-  locale = "zh-CN",
+  locale = "en-US",
 ): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
     return withTimeZone(locale, "UTC", options).format(new Date(`${value.trim()}T00:00:00Z`));
@@ -40,7 +40,7 @@ export function formatDate(
 export function formatDateTime(
   value: string,
   timeZone = DEFAULT_TIME_ZONE,
-  locale = "zh-CN",
+  locale = "en-US",
 ): string {
   return formatDate(
     value,
@@ -50,7 +50,7 @@ export function formatDateTime(
   );
 }
 
-export function formatBytes(n: number, locale = "zh-CN"): string {
+export function formatBytes(n: number, locale = "en-US"): string {
   if (!n) return "0 B";
   const units = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.min(units.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
@@ -60,7 +60,7 @@ export function formatBytes(n: number, locale = "zh-CN"): string {
   }).format(value)} ${units[i]}`;
 }
 
-export function formatTokenCount(n: number, locale = "zh-CN"): string {
+export function formatTokenCount(n: number, locale = "en-US"): string {
   const value = Number.isFinite(n) ? Math.max(0, n) : 0;
   return new Intl.NumberFormat(locale, {
     notation: value >= 1_000 ? "compact" : "standard",
@@ -71,7 +71,7 @@ export function formatTokenCount(n: number, locale = "zh-CN"): string {
 export function relativeTime(
   iso: string,
   timeZone = DEFAULT_TIME_ZONE,
-  locale = "zh-CN",
+  locale = "en-US",
 ): string {
   const then = parseUtcDate(iso).getTime();
   if (Number.isNaN(then)) return "";

@@ -23,17 +23,22 @@ export default function LaunchPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [authStatus, setAuthStatus] = React.useState<AuthStatus | null>(null);
-  const [statusFailed, setStatusFailed] = React.useState(false);
+  const [statusError, setStatusError] = React.useState<string | null>(null);
+  const [statusLoading, setStatusLoading] = React.useState(true);
   const [loading, setLoading] = React.useState(false);
 
   const loadAuthStatus = React.useCallback(async () => {
-    setStatusFailed(false);
+    setStatusLoading(true);
+    setStatusError(null);
+    setAuthStatus(null);
     try {
       setAuthStatus(await api.authStatus());
-    } catch {
-      setStatusFailed(true);
+    } catch (error) {
+      setStatusError(error instanceof ApiError ? error.message : t("statusFailed"));
+    } finally {
+      setStatusLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     void loadAuthStatus();
@@ -64,42 +69,54 @@ export default function LaunchPage() {
   }
 
   return (
-    <main className="relative flex min-h-[100svh] w-full flex-col px-5 py-5 sm:px-9 sm:py-7">
+    <main className="bg-space-field relative flex min-h-[100svh] w-full flex-col px-5 py-5 sm:px-9 sm:py-7">
       <header className="relative z-30 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5" aria-label={PRODUCT_NAME}>
-          <span className="grid size-8 place-items-center rounded-md border bg-background/70 shadow-soft backdrop-blur-md">
-            <Sparkles className="size-4" />
+          <span className="relative flex size-10 shrink-0 items-center justify-center">
+            <span aria-hidden className="absolute inset-0 rounded-[22%] bg-[hsl(var(--tk-violet)/0.35)] blur-md" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/sag-icon.png"
+              alt=""
+              width={40}
+              height={40}
+              className="relative size-10 rounded-[22%] object-contain shadow-soft"
+            />
           </span>
-          <span className="font-display text-sm font-semibold">{PRODUCT_NAME}</span>
+          <span className="font-display text-sm font-semibold tracking-tight">{PRODUCT_NAME}</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <a
             href="https://www.kalpeshmhase.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-md border bg-background/68 px-3 text-xs font-medium text-muted-foreground shadow-soft outline-none backdrop-blur-md transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E5E7EB] bg-card/80 px-3.5 text-xs font-medium text-muted-foreground shadow-soft outline-none backdrop-blur-md transition-colors hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring dark:border-border"
           >
-            <Sparkles className="size-4" />
-            <span className="hidden sm:inline">Tinkerism</span>
-            <span className="sm:hidden">Tinkerism</span>
+            <Sparkles className="size-3.5 text-primary" />
+            <span>Tinkerism</span>
           </a>
         </div>
       </header>
 
       <section className="relative z-20 flex flex-1 items-center justify-center py-8 sm:py-10">
-        <div className="w-full max-w-[352px] animate-fade-in text-center">
-          <h1 className="font-display text-3xl font-semibold tracking-normal sm:text-4xl">
+        <div className="w-full max-w-[400px] animate-fade-in text-center">
+          <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-secondary/80 px-3 py-1 text-[11px] font-medium text-secondary-foreground shadow-soft dark:border-border">
+            <Sparkles className="size-3 text-primary" />
+            {PRODUCT_NAME}
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {t("hero")}
           </h1>
 
           <form
             onSubmit={onSubmit}
-            className="mt-6 flex flex-col gap-4 rounded-lg border bg-background/76 p-5 text-left shadow-lift backdrop-blur-xl"
+            className="mt-7 flex flex-col gap-4 rounded-2xl border border-[#E5E7EB] bg-card/95 p-6 text-left shadow-lift backdrop-blur-xl dark:border-border"
           >
             {!authStatus ? (
-              <div className="py-4 text-center text-sm text-muted-foreground">
-                {statusFailed ? t("statusFailed") : t("loading")}
+              <div className="flex flex-col items-center gap-3 py-4 text-center text-sm text-muted-foreground">
+                {statusLoading ? <Spinner /> : null}
+                <p>{statusError ?? t("loading")}</p>
               </div>
             ) : authStatus.mode === "local" ? (
               <Field>
@@ -160,7 +177,7 @@ export default function LaunchPage() {
                 </Field>
               </>
             )}
-            {statusFailed ? (
+            {statusError ? (
               <Button type="button" variant="outline" onClick={() => void loadAuthStatus()}>
                 {t("retry")}
               </Button>
@@ -173,7 +190,7 @@ export default function LaunchPage() {
                 !authStatus ||
                 (authStatus.mode === "local" ? !name.trim() : !email.trim() || !password)
               }
-              className="mt-1 w-full"
+              className="mt-1 w-full bg-tk-gradient shadow-soft hover:shadow-lift"
             >
               {loading ? <Spinner /> : <ArrowRight className="size-4" />}
               {loading
@@ -185,7 +202,7 @@ export default function LaunchPage() {
           </form>
         </div>
       </section>
-      <footer className="relative z-20 pb-1 text-center font-display text-xs uppercase tracking-widest text-muted-foreground">
+      <footer className="relative z-20 pb-1 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} Tinkerism · {PRODUCT_NAME}
       </footer>
     </main>

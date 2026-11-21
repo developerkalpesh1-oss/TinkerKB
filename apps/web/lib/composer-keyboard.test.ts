@@ -60,7 +60,7 @@ describe("isComposerCompositionKeyEvent", () => {
 
 describe("shouldSubmitAfterEnter", () => {
   it("does not submit when Enter commits an IME candidate", () => {
-    expect(shouldSubmitAfterEnter("ni'hao", "你好")).toBe(false);
+    expect(shouldSubmitAfterEnter("ni'hao", "こんにちは")).toBe(false);
   });
 
   it("submits when Enter only adds the textarea newline", () => {

@@ -1,5 +1,5 @@
-# 仅在需要把 SAG 作为 Dify 外部知识库时叠加此文件。
-# 使用：DIFY_NETWORK_NAME=docker_default docker compose -f compose.yaml -f compose.dify.yaml up -d --build
+# Overlay when using SAG as a Dify external knowledge base.
+# Usage: DIFY_NETWORK_NAME=docker_default docker compose -f compose.yaml -f compose.dify.yaml up -d --build
 services:
   api:
     networks:

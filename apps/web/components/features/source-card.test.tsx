@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import type { Source } from "@/lib/types";
 import { OctxExportProvider } from "@/components/features/octx-export-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,7 +12,7 @@ import { SourceCard } from "./source-card";
 const source: Source = {
   id: "3fe9533639544615bc732d8d7a8f648e",
   name: "AI",
-  description: "测试信源",
+  description: "Test source",
   source_type: "document",
   connector_kind: "file_upload",
   status: "active",
@@ -27,8 +27,8 @@ describe("source card", () => {
   it("exposes an always-visible source id control outside its navigation link", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider
-        locale="zh-CN"
-        timeZone="Asia/Shanghai"
+        locale="en-US"
+        timeZone="UTC"
         messages={messages}
       >
         <TooltipProvider>
@@ -40,9 +40,9 @@ describe("source card", () => {
     );
 
     const navigationEnd = html.indexOf("</a>");
-    const copyButton = html.indexOf('aria-label="复制信源 ID"');
+    const copyButton = html.indexOf('aria-label="Copy source ID"');
 
-    expect(html).toContain("信源 ID");
+    expect(html).toContain("Source ID");
     expect(html).toContain(
       'title="3fe9533639544615bc732d8d7a8f648e"',
     );

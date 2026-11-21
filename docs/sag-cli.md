@@ -1,30 +1,30 @@
-# SAG CLI 使用指南
+# SAG CLI User Guide
 
-`@zleap-ai/sag-cli` 是 SAG 知识库的官方命令行客户端。从终端里你可以：
+`@zleap-ai/sag-cli` is the official command-line client for SAG knowledge bases. From your terminal it lets you:
 
-- 登录并验证一个正在运行的 SAG 实例；
-- 查看信源、文档处理状态，直接检索知识内容；
-- 验证本机 Docker SAG 的知识库 MCP，并把它一键接入 Codex 和 Claude Code。
+- Sign in to and validate a running SAG instance;
+- Inspect sources and document processing status, and search knowledge directly;
+- Verify the local Docker SAG knowledge-base MCP and wire it into Codex and Claude Code with a single command.
 
-## 你适不适合用它
+## Is this tool for you
 
-- 你手上已经有一个 SAG 实例（本机 Docker 或远程 HTTP），想在终端里查它、调它、把它接给编码 Agent。
-- 你在开发或运维 SAG，需要 `doctor`、`mcp test` 这类诊断能力。
-- 你只是想在 Codex 或 Claude Code 里用 SAG 做知识检索，又不想手写 MCP 配置。
+- You already have a SAG instance (local Docker or remote HTTP) and want to query, diagnose, and expose it to coding agents from the terminal.
+- You are developing or operating SAG and need diagnostics such as `doctor` and `mcp test`.
+- You want to use SAG for retrieval inside Codex or Claude Code without hand-writing an MCP config.
 
-## 前置条件
+## Prerequisites
 
-| 你想做的事                  | 需要准备                                                    |
-| --------------------------- | ----------------------------------------------------------- |
-| 安装并运行 CLI              | Node.js **≥ 20.19**                                         |
-| 用 HTTP API 登录、搜索      | 一个可访问的 SAG Origin（如 `http://localhost:8000`）       |
-| 用本机 Docker 免 Token 路径 | Docker CLI，且本机运行着含 `sag_api.mcp.server` 的 SAG 容器 |
-| 接入 Codex                  | 已安装 Codex CLI（≥ 0.145）                                 |
-| 接入 Claude Code            | 已安装 Claude Code（≥ 2.1）                                 |
+| Task                                 | Requirement                                                               |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| Install and run the CLI              | Node.js **≥ 20.19**                                                       |
+| Sign in and search via the HTTP API  | A reachable SAG origin (e.g. `http://localhost:8000`)                      |
+| Use the local Docker token-less path | Docker CLI, with a SAG API container running `sag_api.mcp.server` locally |
+| Wire into Codex                      | Codex CLI (≥ 0.145) installed                                             |
+| Wire into Claude Code                | Claude Code (≥ 2.1) installed                                             |
 
-**登录方式**：`sag auth login --name "你的名字"` 适用于默认的 `SAG_AUTH_MODE=local`。启用 `password` 模式时，先通过 SAG Web 页面完成邮箱密码登录，再通过 `SAG_TOKEN` 向 CLI 提供已签发的令牌。CLI 优先把凭据保存到系统凭据存储（macOS Keychain、Windows Credential Manager、Linux Secret Service）。
+**How to sign in**: `sag auth login --name "Your name"` is for the default `SAG_AUTH_MODE=local`. With `password` mode, sign in through the SAG web UI first, then provide the issued token to the CLI through `SAG_TOKEN`. The CLI prefers the OS credential store (macOS Keychain, Windows Credential Manager, Linux Secret Service).
 
-## 安装
+## Install
 
 ```bash
 npm install --global @zleap-ai/sag-cli
@@ -32,70 +32,70 @@ sag --help
 sag version
 ```
 
-## 快速上手：选一条适合你的路径
+## Quick start: pick the path that fits you
 
-CLI 提供两条互相独立的路径，按你的场景选。
+The CLI offers two independent paths. Pick one based on your situation.
 
-### 路径 A：本机 Docker，免 Token（推荐给本地开发者）
+### Path A: Local Docker, no token required (recommended for local dev)
 
-前提是本机 Docker 已经在跑 SAG API 容器。CLI 会自动发现容器，通过 `docker exec` 走 stdio MCP，全程不需要 JWT。
+Requires a SAG API container running locally in Docker. The CLI discovers the container, talks to it over stdio MCP via `docker exec`, and never needs the JWT.
 
 ```bash
-# 1. 验证本机 Docker SAG MCP 可以工作
+# 1. Verify the local Docker SAG MCP works
 sag mcp test
 
-# 2. 把它接入你的 Agent（选一个或两个都接）
+# 2. Wire it into an agent (either or both)
 sag agent connect codex
 sag agent connect claude-code
 
-# 3. 随时看接入状态
+# 3. Check status any time
 sag agent status
 ```
 
-只想验证 / 接入某一个信源时加 `--source-id`：
+Scope to a single source with `--source-id`:
 
 ```bash
 sag mcp test --source-id <source-id>
 sag agent connect codex --source-id <source-id>
 ```
 
-不放心可以先 `--dry-run` 看计划：
+Preview the plan with `--dry-run` before writing anything:
 
 ```bash
 sag agent connect codex --dry-run
 ```
 
-想撤掉接入：
+Undo an integration:
 
 ```bash
 sag agent disconnect codex
 ```
 
-### 路径 B：HTTP API 直连登录（跨机器、或本机没有 Docker）
+### Path B: HTTP API direct sign-in (across machines, or no Docker)
 
-用 SAG 的 HTTP API 做认证、查询、检索。
+Authenticate and search against SAG's HTTP API directly.
 
 ```bash
-# 1. 记录一个 SAG 实例
+# 1. Register a SAG instance
 sag profile add local http://localhost:8000
 sag profile use local
 
-# 2. 登录（直接调用 SAG 登录接口）
-sag auth login --name "你的名字"
+# 2. Sign in through SAG's existing login API
+sag auth login --name "Your name"
 sag auth status
 
-# 3. 体检 + 看信源
+# 3. Health check and browse
 sag doctor
 sag source list
 sag document status --source <source-id>
 
-# 4. 检索
-sag search "MCP 如何接入" --source <source-id> --top-k 5
+# 4. Search
+sag search "how to wire MCP" --source <source-id> --top-k 5
 ```
 
-Profile URL 只保存 `scheme://host[:port]`。API 前缀 `/api/v1` 由 CLI 自动补齐，不要自己写。
+A profile stores only `scheme://host[:port]`. The `/api/v1` prefix is added by the CLI — do not put it in the URL yourself.
 
-## 命令一览
+## Command reference
 
 ```text
 sag version
@@ -116,30 +116,30 @@ sag agent status [codex | claude-code]
 sag agent disconnect <codex | claude-code>
 ```
 
-常用示例：
+Common examples:
 
 ```bash
 sag profile list --json
 sag source get <source-id>
 sag document list --source <source-id>
-sag search "MCP 如何接入" --source <source-id> --strategy multi
+sag search "how to wire MCP" --source <source-id> --strategy multi
 sag mcp test --container sag-api-1 --timeout 15000
 sag agent connect claude-code --name sag-knowledge-local
 ```
 
-## 全局参数
+## Global options
 
 ```text
---profile <name>   选择 Profile
---url <origin>     临时指定 SAG Origin
---json             输出稳定 JSON（schema: sag.cli.v1）
---quiet            只输出核心值
---yes              确认安全的本地配置操作
+--profile <name>   Select a profile
+--url <origin>     Override the SAG origin for one command
+--json             Emit stable JSON (schema: sag.cli.v1)
+--quiet            Print only the essential value
+--yes              Confirm a safe local configuration operation
 ```
 
-## 环境变量与配置优先级
+## Environment variables and resolution order
 
-优先级：**命令行参数 > 环境变量 > 当前 Profile > 本地默认探测**。
+Priority: **CLI flag > environment variable > current profile > local default probe**.
 
 ```bash
 SAG_URL=http://localhost:8000
@@ -147,26 +147,26 @@ SAG_TOKEN=<jwt>
 SAG_PROFILE=local
 ```
 
-Profile 配置存放位置：
+Profile storage locations:
 
-| 平台    | 路径                                                                      |
-| ------- | ------------------------------------------------------------------------- |
-| macOS   | `~/Library/Application Support/sag-cli/config.yaml`                       |
-| Linux   | `$XDG_CONFIG_HOME/sag-cli/config.yaml` 或 `~/.config/sag-cli/config.yaml` |
-| Windows | `%APPDATA%\sag-cli\config.yaml`                                           |
+| Platform | Path                                                                      |
+| -------- | ------------------------------------------------------------------------- |
+| macOS    | `~/Library/Application Support/sag-cli/config.yaml`                       |
+| Linux    | `$XDG_CONFIG_HOME/sag-cli/config.yaml` or `~/.config/sag-cli/config.yaml` |
+| Windows  | `%APPDATA%\sag-cli\config.yaml`                                           |
 
-Agent 接入的受管状态另存于 `managed-connections.yaml`（权限 `0600`），不要手工编辑。
+Agent-integration managed state is kept in `managed-connections.yaml` (mode `0600`). Do not edit it by hand.
 
-## Agent 接入的安全约束
+## Agent integration safety
 
-- SAG CLI **不会** 把 JWT 写入 Agent 配置。本机 Docker 路径无需 Token。
-- 默认 MCP 名称为 `sag-knowledge-<profile>`，无 Profile 时为 `sag-knowledge-local`。
-- 只删除自己创建、指纹未变化的 MCP 条目；检测到同名用户配置或外部改动会拒绝覆盖。
-- `--dry-run` 只展示计划；`--yes` 跳过确认但不跳过冲突检查。
+- SAG CLI **never** writes the JWT into agent configuration. The local Docker path needs no token at all.
+- The default MCP entry name is `sag-knowledge-<profile>`, or `sag-knowledge-local` when no profile is active.
+- The CLI only removes MCP entries it created whose fingerprint is unchanged. Same-name user entries and external edits block overwrite and delete.
+- `--dry-run` shows the plan only; `--yes` skips confirmation but never skips conflict checks.
 
-## JSON 输出与退出码
+## JSON output and exit codes
 
-`--json` 下成功与失败使用固定 Schema：
+Under `--json`, both success and failure use a fixed schema:
 
 ```json
 { "schema": "sag.cli.v1", "ok": true, "data": {} }
@@ -180,4 +180,4 @@ Agent 接入的受管状态另存于 `managed-connections.yaml`（权限 `0600`�
 }
 ```
 
-Token 不会出现在 JSON、日志或错误输出里。完整错误码与退出码见 [CLI 架构文档](https://github.com/Zleap-AI/sag-cli)。
+Tokens never appear in JSON, logs, or error output. Full error and exit codes live in the [CLI architecture docs](https://github.com/Zleap-AI/sag-cli).

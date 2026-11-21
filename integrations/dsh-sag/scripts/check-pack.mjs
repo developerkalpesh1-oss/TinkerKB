@@ -19,7 +19,7 @@ const required = [
   'package/runtime/src/dsh_sag_runtime/__main__.py', 'package/scripts/setup-runtime.mjs',
   'package/docs/embedded.md', 'package/THIRD_PARTY_NOTICES',
   'package/CHANGELOG.md',
-  'package/README.md', 'package/README.zh.md', 'package/LICENSE',
+  'package/README.md', 'package/LICENSE',
 ]
 for (const path of required) {
   if (!entries.includes(path)) throw new Error(`package is missing ${path}`)
@@ -67,8 +67,8 @@ if (packedNotices !== await readFile('packages/dsh-sag/THIRD_PARTY_NOTICES', 'ut
   throw new Error('generated THIRD_PARTY_NOTICES is not reproducible')
 }
 
-const readmePaths = ['README.md', 'README.zh.md']
-const forbiddenReadme = /实施计划|迭代计划|路线图|第一阶段|第二阶段|origin\/main|implementation plan|iteration history|roadmap|test matrix|DSH_SAG_ENV_FILE/iu
+const readmePaths = ['README.md']
+const forbiddenReadme = /implementation plan|iteration history|roadmap|test matrix|DSH_SAG_ENV_FILE|origin\/main/iu
 for (const filename of readmePaths) {
   const contents = execFileSync('tar', ['-xOf', archivePath, `package/${filename}`], { encoding: 'utf8' })
   if (!contents.includes('dsh plugin --profile web exec dsh-sag setup')
@@ -82,7 +82,7 @@ for (const filename of readmePaths) {
   if (forbiddenReadme.test(contents)) throw new Error(`${filename} contains advanced or planning content`)
 }
 
-for (const filename of ['README.md', 'README.zh.md', 'docs/embedded.md']) {
+for (const filename of ['README.md', 'docs/embedded.md']) {
   const source = await readFile(join('packages/dsh-sag', filename), 'utf8')
   const packed = execFileSync('tar', ['-xOf', archivePath, `package/${filename}`], { encoding: 'utf8' })
   if (packed !== source) throw new Error(`packed ${filename} differs from the source file`)
@@ -157,12 +157,12 @@ if (!helpOutput.includes('dsh-sag setup') || !helpOutput.includes('dsh-sag docto
 }
 const setup = profileExec(['setup', '--url', 'http://127.0.0.1:65534'])
 const setupOutput = assertModuleResolution('setup', setup)
-if (!setupOutput.includes('SAG 未就绪') && !setupOutput.includes('连接 SAG 失败')) {
+if (!setupOutput.includes('SAG is not ready') && !setupOutput.includes('Failed to connect to SAG')) {
   throw new Error(`installed dsh-sag setup did not reach connection handling:\n${setupOutput}`)
 }
 const doctor = profileExec(['doctor'])
 const doctorOutput = assertModuleResolution('doctor', doctor)
-if (!doctorOutput.includes('SAG 未就绪') && !doctorOutput.includes('SAG 检查失败')) {
+if (!doctorOutput.includes('SAG is not ready') && !doctorOutput.includes('SAG check failed')) {
   throw new Error(`installed dsh-sag doctor did not reach connection handling:\n${doctorOutput}`)
 }
 const setupRuntime = spawnSync(dsh, [
@@ -187,7 +187,7 @@ const runtime = await createCliRuntime({ dshHome: isolatedDshHome, profileDir })
 try { await runtime.store.save(JSON.parse(await readFile(connectionFile, 'utf8'))) } finally { await runtime.dispose() }
 const savedDoctor = profileExec(['doctor'])
 const savedDoctorOutput = assertModuleResolution('saved doctor', savedDoctor)
-if (!savedDoctorOutput.includes('SAG 未就绪') || /profile containing dsh-sag|incompatible with dsh/iu.test(savedDoctorOutput)) {
+if (!savedDoctorOutput.includes('SAG is not ready') || /profile containing dsh-sag|incompatible with dsh/iu.test(savedDoctorOutput)) {
   throw new Error(`installed standalone CLI cannot read its saved selected-profile connection:\n${savedDoctorOutput}`)
 }
 const savedPatch = await readFile(join(profileDir, 'cordis.patch.yml'), 'utf8')

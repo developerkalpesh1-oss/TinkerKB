@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import { api } from "@/lib/api";
 import type { AuthStatus } from "@/lib/types";
 import LaunchPage from "./page";
@@ -35,7 +35,7 @@ async function mount(status: AuthStatus) {
 
   await act(async () => {
     root.render(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <LaunchPage />
       </NextIntlClientProvider>,
     );

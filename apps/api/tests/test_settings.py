@@ -486,7 +486,7 @@ async def test_self_hosted_model_config_form_test_uses_draft_without_saving(monk
         response = await client.post("/api/v1/system/model-config/test", headers=headers, json=payload)
 
         assert response.status_code == 200, response.text
-        assert response.json() == {"ok": True, "message": "连接成功 · openai / test-model",
+        assert response.json() == {"ok": True, "message": "Connected · openai / test-model",
                                    "completion": {"ok": True}, "structured": {"ok": True, "mode": "auto"}}
         assert observed["model"] == "openai/test-model"
         assert observed["api_key"] == "schema-regression-key"
@@ -599,7 +599,7 @@ async def test_model_config_crud_masking_and_test(monkeypatch: pytest.MonkeyPatc
                 assert draft.status_code == 200
                 assert draft.json() == {
                     "ok": True,
-                    "message": "连接成功 · gemini / gemini-3.5-flash",
+                    "message": "Connected · gemini / gemini-3.5-flash",
                     "completion": {"ok": True}, "structured": {"ok": True, "mode": "auto"},
                 }
                 assert observed == {

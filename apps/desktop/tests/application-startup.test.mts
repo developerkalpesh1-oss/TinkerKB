@@ -86,6 +86,6 @@ for (const scenario of ["fresh", "unset", "nas"] as const) test(`${scenario} sta
   assert.ok(handlers.has("desktop:get-update-state"));
   scheduled[0](); await Promise.resolve();
   assert.equal(checks, 1);
-  menu.find(item => item.label === "工作区")?.submenu?.[0].click?.();
+  menu.find(item => item.label === "Workspace")?.submenu?.[0].click?.();
   assert.ok(windows.some(window => window.file.endsWith("workspaces.html")), "connection settings remain an optional menu action");
 });

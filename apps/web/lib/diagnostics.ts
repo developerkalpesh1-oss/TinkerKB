@@ -1,10 +1,10 @@
 /**
- * 客户端诊断日志系统。
+ * Client-side diagnostic logging.
  *
- * 环形缓冲区自动记录模型配置、知识库操作和问答交互的关键事件，
- * 支持一键导出为 JSON 文件，方便研发同学排查问题。
+ * Ring buffer captures model config, knowledge operations, and Q&A events,
+ * with one-click JSON export for engineering triage.
  *
- * 日志绝不包含 API Key 等敏感信息。
+ * Logs never include API keys or other secrets.
  */
 
 export type DiagEventType =
@@ -74,7 +74,7 @@ function isSensitiveKey(key: string): boolean {
 }
 
 function looksLikeKeyValue(value: unknown): boolean {
-  // 长字符串，可能是 base64/hex 编码的密钥
+  // Long strings that may be base64/hex-encoded secrets
   if (typeof value !== "string") return false;
   if (value.length < 20) return false;
   return /^[A-Za-z0-9+/=_-]{20,}$/.test(value) || /^[A-Fa-f0-9]{20,}$/.test(value);
@@ -83,13 +83,13 @@ function looksLikeKeyValue(value: unknown): boolean {
 const REDACTED = "[REDACTED]";
 
 /**
- * 递归脱敏：替换对象中所有包含敏感信息的字段。
- * 不会修改原始对象。
+ * Recursively redact sensitive fields in an object.
+ * Does not mutate the original.
  *
- * 规则：
- * 1. 显式敏感 key（api_key、secret、token、password、credential）+ 字符串值 → 脱敏
- * 2. 布尔值（如 llm_api_key_set）→ 不脱敏
- * 3. key 名包含 "key" + 值看起来像 base64/hex → 脱敏（兜底）
+ * Rules:
+ * 1. Explicit sensitive keys (api_key, secret, token, password, credential) + string values → redact
+ * 2. Booleans (e.g. llm_api_key_set) → keep
+ * 3. Key name contains "key" and value looks like base64/hex → redact (fallback)
  */
 export function sanitize(value: unknown): unknown {
   if (value === null || value === undefined) return value;
@@ -103,17 +103,17 @@ export function sanitize(value: unknown): unknown {
   if (typeof value === "object") {
     const result: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-      // 布尔值不可能是密钥，直接保留
+      // Booleans cannot be secrets; keep as-is
       if (typeof val === "boolean" || typeof val === "number" || val === null) {
         result[key] = val;
         continue;
       }
-      // 显式敏感 key + 字符串值 → 脱敏
+      // Explicit sensitive key + string → redact
       if (isSensitiveKey(key) && typeof val === "string") {
         result[key] = REDACTED;
         continue;
       }
-      // 兜底：key 名包含 "key" + 值看起来像 base64/hex → 脱敏
+      // Fallback: key contains "key" and value looks encoded → redact
       if (typeof val === "string" && key.toLowerCase().includes("key") && looksLikeKeyValue(val)) {
         result[key] = REDACTED;
         continue;
@@ -239,7 +239,7 @@ export class DiagnosticsStore {
   }
 }
 
-/** 全局单例，确保所有组件写入同一个缓冲区。 */
+/** Global singleton so all components share one buffer. */
 let globalStore: DiagnosticsStore | null = null;
 
 export function getDiagnosticsStore(): DiagnosticsStore {
@@ -249,7 +249,7 @@ export function getDiagnosticsStore(): DiagnosticsStore {
   return globalStore;
 }
 
-/** 下载 JSON 文件到本地。 */
+/** Download a JSON file locally. */
 export function downloadDiagnostics(export_: DiagExport): void {
   const json = JSON.stringify(export_, null, 2);
   const blob = new Blob([json], { type: "application/json" });

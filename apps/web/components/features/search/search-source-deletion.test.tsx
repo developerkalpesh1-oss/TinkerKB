@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import type { Source } from "@/lib/types";
 import { SearchProvider, useSearchWorkspace } from "./search-provider";
 
@@ -41,7 +41,7 @@ it("hides deleting choices while retaining an explicitly selected unavailable sc
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => root.render(<NextIntlClientProvider locale="zh-CN" messages={messages}>
+    await act(async () => root.render(<NextIntlClientProvider locale="en-US" messages={messages}>
       <SearchProvider defaultStrategy="vector"><Controls /></SearchProvider>
     </NextIntlClientProvider>));
     expect(container.querySelector("#choices")?.textContent).toBe("active,paused,error");

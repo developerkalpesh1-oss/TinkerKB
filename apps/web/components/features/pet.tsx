@@ -251,7 +251,7 @@ function PetActionButton({
   );
 }
 
-/** 视口级知识宇航员：角色对象负责状态与动作，组件只处理输入和渲染。 */
+/** Viewport knowledge astronaut: character object owns state/actions; component handles input and render. */
 export function Pet({
   ambient = false,
   character: providedCharacter,
@@ -265,11 +265,13 @@ export function Pet({
     threads,
     appMode,
     workspaceSection,
+    sidebarOpen,
     enterExploreMode,
   } = useApp();
   const router = useRouter();
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
+  const sidebarCollapsed = !sidebarOpen;
   const activity = usePetActivity();
   const ownedCharacter = React.useMemo(
     () => new PetAgent({ name: DEFAULT_AGENT_NAME, avatar: DEFAULT_AGENT_AVATAR, size: 1 }),
@@ -1173,7 +1175,11 @@ export function Pet({
       ref={elRef}
       className={cn(
         "sag-pet-shell group/pet fixed z-40 block select-none",
-        ambient ? "bottom-16 right-7" : "bottom-24 left-5",
+        ambient
+          ? "bottom-5 right-4"
+          : sidebarCollapsed
+            ? "bottom-20 left-20"
+            : "bottom-16 left-4",
       )}
       data-facing={characterState.facing}
       data-collapsed={collapsed ? "true" : "false"}

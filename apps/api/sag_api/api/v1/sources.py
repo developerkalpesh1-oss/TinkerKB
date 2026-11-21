@@ -167,15 +167,15 @@ async def mcp_descriptor(
             "url": f"{base}/mcp/?source_id={source.id}",
             "headers": {"Authorization": "Bearer <SAG_TOKEN>"},
             "note": (
-                "在支持 Streamable HTTP MCP 的宿主中填此 URL；"
-                "Dify 配置可使用 transport=streamable_http，并在 Authorization 头携带 Bearer <token>。"
+                "Use this URL in hosts that support Streamable HTTP MCP. "
+                "For Dify, set transport=streamable_http and send Authorization: Bearer <token>."
             ),
         },
         "stdio": {
             "command": "python",
             "args": ["-m", "sag_api.mcp.server"],
             "env": {"SAG_MCP_SOURCE_ID": source.id},
-            "note": "面向仅支持 stdio 的宿主；需在 apps/api 的 Python 环境下运行。",
+            "note": "For hosts that only support stdio; run under the apps/api Python environment.",
         },
     }
 

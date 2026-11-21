@@ -2,24 +2,25 @@ import { describe, expect, it } from "vitest";
 
 import { serverErrorMessage } from "./client-errors";
 
-describe("serverErrorMessage", () => {
-  it("preserves server details in the Chinese interface", () => {
-    expect(serverErrorMessage("not_found", "文档不存在", 404, "zh-CN"))
-      .toBe("文档不存在");
-  });
+const LEGACY_NOT_FOUND = "\u6587\u6863\u4e0d\u5b58\u5728";
+const LEGACY_LLM = "\u5c1a\u672a\u914d\u7f6e LLM";
+const LEGACY_SOURCE = "\u4fe1\u606f\u6e90\u4e0d\u5b58\u5728";
 
-  it("preserves server details that already match the English interface", () => {
+describe("serverErrorMessage", () => {
+  it("returns English server details unchanged", () => {
     expect(serverErrorMessage("not_found", "Document not found", 404, "en-US"))
       .toBe("Document not found");
   });
 
-  it("uses the error code to replace untranslated implementation text", () => {
-    expect(serverErrorMessage("configuration_error", "尚未配置 LLM", 400, "en-US"))
+  it("maps legacy Han implementation text using error codes", () => {
+    expect(serverErrorMessage("configuration_error", LEGACY_LLM, 400, "en-US"))
       .toBe("The service is not fully configured. Complete the required settings first.");
+    expect(serverErrorMessage("not_found", LEGACY_NOT_FOUND, 404, "en-US"))
+      .toBe("The requested resource was not found");
   });
 
   it("falls back to the HTTP status when the code is not specific", () => {
-    expect(serverErrorMessage("error", "信息源不存在", 404, "en-US"))
+    expect(serverErrorMessage("error", LEGACY_SOURCE, 404, "en-US"))
       .toBe("The requested resource was not found");
   });
 });

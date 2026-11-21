@@ -63,7 +63,7 @@ function persistedMessage(overrides: {
 function messageRange(from: number, to: number): Message[] {
   return Array.from({ length: to - from + 1 }, (_, index) => {
     const value = from + index;
-    return message(`message-${value}`, `消息 ${value}`);
+    return message(`message-${value}`, `Message ${value}`);
   });
 }
 
@@ -73,7 +73,7 @@ function persistedAnswer(): MessagePage {
       id: "server-user",
       thread_id: "thread-1",
       role: "user",
-      content: "现在几点",
+      content: "What time is it",
       citations: [],
       attachments: [],
       steps: [],
@@ -83,7 +83,7 @@ function persistedAnswer(): MessagePage {
       id: "server-assistant",
       thread_id: "thread-1",
       role: "assistant",
-      content: "现在是八点",
+      content: "It is eight o'clock",
       citations: [],
       attachments: [],
       steps: [{ kind: "answer", step: 1, ms: 200 }],
@@ -173,8 +173,8 @@ class FakeTransport implements ConversationTransport {
 }
 
 /**
- * FakeTransport 只能处理单次 stream。这里扩展一个允许排队多轮 stream 的版本,
- * 保留 FakeTransport 的其它行为(历史分页、审批、取消、删除)。
+ * FakeTransport handles one stream at a time; this subclass queues multi-turn streams
+ * while keeping pagination, approval, cancel, and delete behavior.
  */
 class SequentialTransport extends FakeTransport {
   readonly streamQueue: Array<Deferred<AgentRunOutcome>> = [];
@@ -290,7 +290,7 @@ describe("conversation runtime", () => {
   it("keeps stable session/thread identity and loads MessagePage history", async () => {
     const transport = new FakeTransport();
     transport.historyPages.push(
-      page([message("message-1", "历史回答", "【系统指令】\n规则\n\n【当前问题】\n问题")]),
+      page([message("message-1", "Historical answer", "[System instructions]\nRules\n\n[Current question]\nQuestion")]),
     );
     const conversations = runtime(transport);
     const sessionId = conversations.forThread("thread-1", { activate: true });
@@ -305,9 +305,9 @@ describe("conversation runtime", () => {
       messages: [
         {
           id: "message-1",
-          content: "历史回答",
+          content: "Historical answer",
           delivery: "persisted",
-          promptPreview: "【系统指令】\n规则\n\n【当前问题】\n问题",
+          promptPreview: "[System instructions]\nRules\n\n[Current question]\nQuestion",
         },
       ],
     });
@@ -315,13 +315,13 @@ describe("conversation runtime", () => {
 
   it("normalizes persisted external citations without treating them as knowledge chunks", async () => {
     const transport = new FakeTransport();
-    const persisted = message("message-1", "带外部来源的历史回答");
+    const persisted = message("message-1", "Historical answer with external source");
     persisted.citations = [
       {
         n: 1,
         kind: "external",
         url: "https://news.example.com/story",
-        title: "外部报道",
+        title: "External report",
         source: "Example News",
         mapped: false,
         claim_level: "run",
@@ -338,13 +338,13 @@ describe("conversation runtime", () => {
         n: 1,
         kind: "external",
         chunk_id: null,
-        heading: "外部报道",
+        heading: "External report",
         snippet: "",
         score: 0,
         source_id: null,
         source_name: "Example News",
         url: "https://news.example.com/story",
-        title: "外部报道",
+        title: "External report",
         source: "Example News",
         mapped: false,
         claim_level: "run",
@@ -356,12 +356,12 @@ describe("conversation runtime", () => {
     const transport = new FakeTransport();
     transport.historyPages.push(
       {
-        items: [message("message-2", "第二条"), message("message-3", "第三条")],
+        items: [message("message-2", "Second message"), message("message-3", "Third message")],
         has_more: true,
         next_cursor: "older-1",
       },
       {
-        items: [message("message-1", "第一条"), message("message-2", "重复第二条")],
+        items: [message("message-1", "First message"), message("message-2", "Duplicate second message")],
         has_more: false,
         next_cursor: null,
       },
@@ -443,13 +443,13 @@ describe("conversation runtime", () => {
     const sessionId = conversations.forThread("thread-1", { activate: true });
     await conversations.ensureHistory(sessionId);
 
-    const running = conversations.send(sessionId, { query: "当前问题" });
+    const running = conversations.send(sessionId, { query: "Current question" });
     await conversations.ensureHistory(sessionId, { force: true });
 
     const active = conversations.getSessionSnapshot(sessionId);
     expect(active.messages).toHaveLength(40);
     expect(active.messages.filter((item) => item.delivery === "pending")).toMatchObject([
-      { role: "user", content: "当前问题" },
+      { role: "user", content: "Current question" },
     ]);
     expect(active.messages.filter((item) => item.delivery === "streaming")).toMatchObject([
       { role: "assistant" },
@@ -467,7 +467,7 @@ describe("conversation runtime", () => {
     await running;
     const finished = conversations.getSessionSnapshot(sessionId);
     expect(finished.messages).toHaveLength(40);
-    expect(finished.messages.some((item) => item.role === "user" && item.content === "当前问题")).toBe(true);
+    expect(finished.messages.some((item) => item.role === "user" && item.content === "Current question")).toBe(true);
     expect(finished.messages.at(-1)).toMatchObject({
       role: "assistant",
       delivery: "cancelled",
@@ -501,23 +501,23 @@ describe("conversation runtime", () => {
     const listener = vi.fn();
     const unsubscribe = conversations.subscribeSession(first, listener);
 
-    const running = conversations.send(first, { query: "现在几点" });
+    const running = conversations.send(first, { query: "What time is it" });
     expect(conversations.getIndexSnapshot().activeRunSessionId).toBe(first);
-    await expect(conversations.send(second, { query: "另一个问题" })).rejects.toBeInstanceOf(
+    await expect(conversations.send(second, { query: "Another question" })).rejects.toBeInstanceOf(
       ConversationBusyError,
     );
 
     unsubscribe();
     transport.emit(event("run.started", 0, { user_message_id: "server-user" }));
     transport.emit(event("turn.started", 1));
-    transport.emit(event("message.delta", 2, { role: "assistant", delta: "现在" }));
-    transport.emit(event("message.delta", 3, { role: "assistant", delta: "是八点" }));
+    transport.emit(event("message.delta", 2, { role: "assistant", delta: "It is " }));
+    transport.emit(event("message.delta", 3, { role: "assistant", delta: "eight o'clock" }));
     expect(conversations.getSessionSnapshot(first).messages.at(-1)?.content).toBe("");
 
     await vi.advanceTimersByTimeAsync(49);
     expect(conversations.getSessionSnapshot(first).messages.at(-1)?.content).toBe("");
     await vi.advanceTimersByTimeAsync(1);
-    expect(conversations.getSessionSnapshot(first).messages.at(-1)?.content).toBe("现在是八点");
+    expect(conversations.getSessionSnapshot(first).messages.at(-1)?.content).toBe("It is eight o'clock");
 
     transport.emit(
       event("message.completed", 4, {
@@ -527,7 +527,7 @@ describe("conversation runtime", () => {
       }),
     );
     transport.emit(
-      event("run.completed", 5, { citations: [], prompt_preview: "统一提示预览" }),
+      event("run.completed", 5, { citations: [], prompt_preview: "Unified prompt preview" }),
     );
     transport.historyPages.push(persistedAnswer());
     transport.streamResult.resolve({
@@ -539,10 +539,10 @@ describe("conversation runtime", () => {
 
     expect(conversations.getSessionSnapshot(first).run).toBeNull();
     expect(conversations.getSessionSnapshot(first).messages.at(-1)).toMatchObject({
-      content: "现在是八点",
+      content: "It is eight o'clock",
       delivery: "persisted",
       steps: [{ kind: "answer", ms: 200 }],
-      promptPreview: "统一提示预览",
+      promptPreview: "Unified prompt preview",
     });
     expect(conversations.getSessionSnapshot(first).messages).toHaveLength(2);
     expect(transport.streamSignal?.aborted).toBe(false);
@@ -554,7 +554,7 @@ describe("conversation runtime", () => {
     const sessionId = conversations.forThread("thread-1", { activate: true });
 
     const first = conversations.send(sessionId, {
-      query: "查询最新动态",
+      query: "Check latest updates",
       webEnabled: true,
     });
     expect(transport.streamCalls).toEqual([{ webEnabled: true, knowledgeOnly: undefined }]);
@@ -562,7 +562,7 @@ describe("conversation runtime", () => {
     transport.streamResult.resolve({ status: "completed", runId: "run-1" });
     await first;
 
-    await conversations.send(sessionId, { query: "只根据知识库回答" });
+    await conversations.send(sessionId, { query: "Answer from knowledge base only" });
     expect(transport.streamCalls).toEqual([
       { webEnabled: true, knowledgeOnly: undefined },
       { webEnabled: false, knowledgeOnly: undefined },
@@ -574,37 +574,37 @@ describe("conversation runtime", () => {
     const transport = new FakeTransport();
     const conversations = runtime(transport);
     const sessionId = conversations.forThread("thread-1", { activate: true });
-    const running = conversations.send(sessionId, { query: "核验资料" });
+    const running = conversations.send(sessionId, { query: "Verify sources" });
 
-    transport.emit(event("message.delta", 1, { delta: "未校验内容 [99]" }));
+    transport.emit(event("message.delta", 1, { delta: "Unverified content [99]" }));
     transport.emit(
       event("run.completed", 2, {
-        output: "已核验结论 [1]",
+        output: "Verified conclusion [1]",
         citations: [
           {
             n: 1,
             chunk_id: "chunk-1",
             source_id: "source-1",
-            heading: "依据",
-            snippet: "原文",
+            heading: "Basis",
+            snippet: "Original text",
             score: 0.9,
             event_refs: [
               {
                 id: "event-1",
-                title: "真实事件标题",
-                summary: "真实事件摘要。",
-                category: "产品动态",
+                title: "Real event title",
+                summary: "Real event summary.",
+                category: "Product updates",
               },
             ],
           },
         ],
-        prompt_preview: "【系统指令】\n规则\n\n【当前问题】\n核验资料",
+        prompt_preview: "[System instructions]\nRules\n\n[Current question]\nVerify sources",
       }),
     );
 
     const terminal = conversations.getSessionSnapshot(sessionId).messages.at(-1);
     expect(terminal).toMatchObject({
-      content: "已核验结论 [1]",
+      content: "Verified conclusion [1]",
       citations: [
         {
           n: 1,
@@ -613,9 +613,9 @@ describe("conversation runtime", () => {
           event_refs: [
             {
               id: "event-1",
-              title: "真实事件标题",
-              summary: "真实事件摘要。",
-              category: "产品动态",
+              title: "Real event title",
+              summary: "Real event summary.",
+              category: "Product updates",
             },
           ],
         },
@@ -623,7 +623,7 @@ describe("conversation runtime", () => {
     });
     await vi.advanceTimersByTimeAsync(100);
     expect(conversations.getSessionSnapshot(sessionId).messages.at(-1)?.content).toBe(
-      "已核验结论 [1]",
+      "Verified conclusion [1]",
     );
 
     transport.historyPages.push(page());
@@ -636,7 +636,7 @@ describe("conversation runtime", () => {
     const transport = new FakeTransport();
     const conversations = runtime(transport);
     const sessionId = conversations.forThread("thread-1", { activate: true });
-    const running = conversations.send(sessionId, { query: "执行工具" });
+    const running = conversations.send(sessionId, { query: "Run tool" });
 
     transport.emit(event("run.started", 1));
     transport.emit(event("turn.started", 2));
@@ -644,14 +644,14 @@ describe("conversation runtime", () => {
       event("tool.approval_required", 3, {
         tool_call_id: "tool-1",
         name: "write_note",
-        label: "写入笔记",
-        arguments: { title: "测试" },
+        label: "Write note",
+        arguments: { title: "Test" },
         risk: "write",
       }),
     );
     expect(conversations.getSessionSnapshot(sessionId).run?.pendingApproval).toMatchObject({
       toolCallId: "tool-1",
-      label: "写入笔记",
+      label: "Write note",
       resolving: false,
     });
 
@@ -663,17 +663,17 @@ describe("conversation runtime", () => {
       event("tool.started", 5, {
         tool_call_id: "tool-1",
         name: "write_note",
-        label: "写入笔记",
+        label: "Write note",
       }),
     );
     transport.emit(
-      event("tool.progress", 4, { tool_call_id: "tool-1", message: "陈旧进度" }),
+      event("tool.progress", 4, { tool_call_id: "tool-1", message: "Stale progress" }),
     );
     transport.emit(
       event(
         "tool.progress",
         6,
-        { tool_call_id: "tool-1", message: "错误 run" },
+        { tool_call_id: "tool-1", message: "Wrong run" },
         1,
         "run-other",
       ),
@@ -685,17 +685,17 @@ describe("conversation runtime", () => {
     expect(conversations.getSessionSnapshot(sessionId).run?.lifecycle).toBe("stopping");
 
     transport.emit(event("run.cancelled", 7, { error: { message: "Run cancelled" } }));
-    expect(conversations.getSessionSnapshot(sessionId).error).toBe("已停止");
+    expect(conversations.getSessionSnapshot(sessionId).error).toBe("Stopped");
     transport.streamResult.resolve({ status: "cancelled", runId: "run-1" });
     await running;
     expect(conversations.getSessionSnapshot(sessionId).messages.at(-1)).toMatchObject({
       content: "",
-      errorMessage: "已停止",
+      errorMessage: "Stopped",
       delivery: "cancelled",
     });
     expect(conversations.getSessionSnapshot(sessionId).messages.at(-1)?.steps.at(-1)).toMatchObject({
       kind: "tool",
-      error: "已停止",
+      error: "Stopped",
     });
   });
 
@@ -705,13 +705,13 @@ describe("conversation runtime", () => {
     transport.approvalResult = pendingApproval.promise;
     const conversations = runtime(transport);
     const sessionId = conversations.forThread("thread-1", { activate: true });
-    const running = conversations.send(sessionId, { query: "执行工具" });
+    const running = conversations.send(sessionId, { query: "Run tool" });
 
     transport.emit(
       event("tool.approval_required", 1, {
         tool_call_id: "tool-1",
         name: "write_note",
-        label: "写入笔记",
+        label: "Write note",
       }),
     );
     const first = conversations.approve(sessionId, "tool-1");
@@ -736,14 +736,14 @@ describe("conversation runtime", () => {
       onUniverseActivation: (activation) => activations.push(activation),
     });
     const sessionId = conversations.forThread("thread-1", { activate: true });
-    const running = conversations.send(sessionId, { query: "查资料" });
-    const activation: UniverseActivation = { query: "查资料", nodes: [], relations: [] };
+    const running = conversations.send(sessionId, { query: "Look up sources" });
+    const activation: UniverseActivation = { query: "Look up sources", nodes: [], relations: [] };
 
     transport.emit(
       event("tool.started", 1, {
         tool_call_id: "search-1",
         name: "search_context",
-        label: "检索知识库",
+        label: "Search knowledge base",
       }),
     );
     transport.emit(event("universe.activation", 2, activation as unknown as Record<string, unknown>));
@@ -771,36 +771,36 @@ describe("conversation runtime", () => {
     const conversations = runtime(transport);
     const sessionId = conversations.forThread("thread-1", { activate: true });
 
-    // 第一轮 QA 失败:服务端已把失败气泡持久化,并回带 message_id。
-    // finishOperation 会调 ensureHistory({force:true}),这一页应带回 (user, failed-assistant)。
+    // Round one QA fails: server persists the failed bubble with message_id.
+    // finishOperation calls ensureHistory({force:true}) and should return (user, failed-assistant).
     transport.historyPages.push(
       page([
         persistedMessage({
           id: "server-user-1",
           role: "user",
-          content: "问题一",
+          content: "Question one",
           created_at: "2026-07-12T00:00:00Z",
         }),
         persistedMessage({
           id: "server-failed-1",
           role: "assistant",
-          content: "半句",
+          content: "Half sentence",
           created_at: "2026-07-12T00:00:01Z",
           status: "failed",
-          error: { code: "llm_timeout", message: "读超时" },
+          error: { code: "llm_timeout", message: "Read timeout" },
         }),
       ]),
     );
     const round1 = transport.enqueueStream();
-    const running1 = conversations.send(sessionId, { query: "问题一" });
+    const running1 = conversations.send(sessionId, { query: "Question one" });
     transport.emit(event("run.started", 0, { user_message_id: "server-user-1" }, 1, "run-1"));
-    transport.emit(event("message.delta", 1, { role: "assistant", delta: "半句" }, 1, "run-1"));
+    transport.emit(event("message.delta", 1, { role: "assistant", delta: "Half sentence" }, 1, "run-1"));
     transport.emit(
       event(
         "run.failed",
         2,
         {
-          error: { code: "llm_timeout", message: "读超时", retryable: true },
+          error: { code: "llm_timeout", message: "Read timeout", retryable: true },
           message_id: "server-failed-1",
         },
         1,
@@ -811,7 +811,7 @@ describe("conversation runtime", () => {
       status: "failed",
       runId: "run-1",
       messageId: "server-failed-1",
-      error: { code: "llm_timeout", message: "读超时", retryable: true },
+      error: { code: "llm_timeout", message: "Read timeout", retryable: true },
     });
     await running1.catch(() => {});
 
@@ -823,51 +823,51 @@ describe("conversation runtime", () => {
     expect(after1.messages[1]).toMatchObject({
       role: "assistant",
       delivery: "failed",
-      content: "半句",
-      errorMessage: "读超时",
+      content: "Half sentence",
+      errorMessage: "Read timeout",
     });
 
-    // 第二轮 QA 成功。ensureHistory 会带回全量 [u1, failed-a1, u2, ok-a2],
-    // mergeHistory 必须让失败气泡留在 u1 之后、u2 之前(bug 表现是失败气泡被顶到最底部)。
+    // Round two succeeds; ensureHistory returns [u1, failed-a1, u2, ok-a2].
+    // mergeHistory must keep the failed bubble between u1 and u2 (regression: failed bubble at bottom).
     transport.historyPages.push(
       page([
         persistedMessage({
           id: "server-user-1",
           role: "user",
-          content: "问题一",
+          content: "Question one",
           created_at: "2026-07-12T00:00:00Z",
         }),
         persistedMessage({
           id: "server-failed-1",
           role: "assistant",
-          content: "半句",
+          content: "Half sentence",
           created_at: "2026-07-12T00:00:01Z",
           status: "failed",
-          error: { code: "llm_timeout", message: "读超时" },
+          error: { code: "llm_timeout", message: "Read timeout" },
         }),
         persistedMessage({
           id: "server-user-2",
           role: "user",
-          content: "问题二",
+          content: "Question two",
           created_at: "2026-07-12T00:00:02Z",
         }),
         persistedMessage({
           id: "server-ok-2",
           role: "assistant",
-          content: "完整答案",
+          content: "Complete answer",
           created_at: "2026-07-12T00:00:03Z",
         }),
       ]),
     );
     const round2 = transport.enqueueStream();
-    const running2 = conversations.send(sessionId, { query: "问题二" });
+    const running2 = conversations.send(sessionId, { query: "Question two" });
     transport.emit(event("run.started", 0, { user_message_id: "server-user-2" }, 1, "run-2"));
-    transport.emit(event("message.delta", 1, { role: "assistant", delta: "完整答案" }, 1, "run-2"));
+    transport.emit(event("message.delta", 1, { role: "assistant", delta: "Complete answer" }, 1, "run-2"));
     transport.emit(
       event(
         "run.completed",
         2,
-        { output: "完整答案", citations: [], message_id: "server-ok-2" },
+        { output: "Complete answer", citations: [], message_id: "server-ok-2" },
         1,
         "run-2",
       ),
@@ -885,14 +885,14 @@ describe("conversation runtime", () => {
     expect(after2.messages[1]).toMatchObject({
       role: "assistant",
       delivery: "failed",
-      errorMessage: "读超时",
+      errorMessage: "Read timeout",
     });
     expect(after2.messages.at(-1)).toMatchObject({
       role: "assistant",
       delivery: "persisted",
-      content: "完整答案",
+      content: "Complete answer",
     });
-    // 关键回归断言:失败气泡没有被追加到最底部。
+    // Regression: failed bubble must not be appended at the bottom.
     expect(after2.messages.at(-1)?.id).not.toBe("server-failed-1");
   });
 
@@ -903,27 +903,27 @@ describe("conversation runtime", () => {
         persistedMessage({
           id: "u1",
           role: "user",
-          content: "问题一",
+          content: "Question one",
           created_at: "2026-07-12T00:00:00Z",
         }),
         persistedMessage({
           id: "a1",
           role: "assistant",
-          content: "半句",
+          content: "Half sentence",
           created_at: "2026-07-12T00:00:01Z",
           status: "failed",
-          error: { code: "llm_timeout", message: "读超时" },
+          error: { code: "llm_timeout", message: "Read timeout" },
         }),
         persistedMessage({
           id: "u2",
           role: "user",
-          content: "问题二",
+          content: "Question two",
           created_at: "2026-07-12T00:00:02Z",
         }),
         persistedMessage({
           id: "a2",
           role: "assistant",
-          content: "完整答案",
+          content: "Complete answer",
           created_at: "2026-07-12T00:00:03Z",
         }),
       ]),
@@ -937,13 +937,13 @@ describe("conversation runtime", () => {
     expect(snapshot.messages[1]).toMatchObject({
       role: "assistant",
       delivery: "failed",
-      content: "半句",
-      errorMessage: "读超时",
+      content: "Half sentence",
+      errorMessage: "Read timeout",
     });
     expect(snapshot.messages[3]).toMatchObject({
       role: "assistant",
       delivery: "persisted",
-      content: "完整答案",
+      content: "Complete answer",
     });
   });
 
@@ -951,7 +951,7 @@ describe("conversation runtime", () => {
     const transport = new FakeTransport();
     const conversations = runtime(transport);
     const sessionId = conversations.forThread("thread-1", { activate: true });
-    void conversations.send(sessionId, { query: "长任务" });
+    void conversations.send(sessionId, { query: "Long task" });
 
     const unsubscribe = conversations.subscribeSession(sessionId, () => {});
     unsubscribe();

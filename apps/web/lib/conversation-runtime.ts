@@ -86,7 +86,7 @@ export interface ConversationMessage {
   delivery: ConversationDelivery;
   promptPreview?: string;
   universeActivation?: UniverseActivation;
-  /** 失败/取消时的可读错误文本。UI 用它在气泡内展示错误说明。 */
+  /** Human-readable error when failed/cancelled; shown inside the bubble. */
   errorMessage?: string;
 }
 
@@ -295,10 +295,9 @@ function mergeHistory(
   });
   const local = current.filter(
     (message) =>
-      // 只有真正“进行中”的本地气泡才保留：complete/failed/cancelled 一旦被后端确认落库
-      // （outcome.messageId 存在），会经 finishOperation 改写 id 后走 uniquePersisted 分支合并；
-      // 未落库的终态气泡由 finishOperation 直接跳过 ensureHistory({force:true}) 兜底，
-      // 因此这里不需要留在 local。
+      // Keep only genuinely in-flight local bubbles; once the server persists (outcome.messageId),
+      // finishOperation rewrites ids and merges via uniquePersisted. Terminal bubbles without persistence
+      // are handled in finishOperation, so they do not stay in local state.
       (message.delivery === "pending" || message.delivery === "streaming") &&
       !ids.has(message.id),
   );
@@ -1069,8 +1068,7 @@ export class ConversationRuntime {
           updateMessage(current.messages, operation.assistantMessageId, (message) => ({
             ...message,
             id: assistantMessageId,
-            // 失败/取消时保留已流出的 partial content;为空时也不再塞错误文本，
-            // 错误说明改由 errorMessage 承载,与后端持久化的 (content, error) 分离一致。
+            // On fail/cancel keep partial content; errors live on errorMessage, matching server (content, error) split.
             content: message.content,
             delivery,
             errorMessage: errorText,
@@ -1088,10 +1086,8 @@ export class ConversationRuntime {
     this.notifyActivity();
 
     const threadId = this.getSessionSnapshot(operation.sessionId).threadId;
-    // 只有服务端确认落库（拿到 outcome.messageId）时才重拉历史，避免把仅存在于前端的
-    // 终态气泡（例如网络中断、老版本服务端）在 mergeHistory 中被过滤掉。
-    // 修复目标：失败气泡持久化后重跑 mergeHistory，把 (user, failed-assistant) 顺序稳住，
-    // 避免第二次成功回答落回底部时把失败气泡顶到最下。
+    // Refetch history only after server persistence (outcome.messageId) so client-only terminal
+    // bubbles are not dropped in mergeHistory. Keeps (user, failed-assistant) order when a later success arrives.
     if (threadId && outcome.messageId) {
       await this.ensureHistory(operation.sessionId, { force: true });
     }

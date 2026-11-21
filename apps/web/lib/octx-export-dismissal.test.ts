@@ -11,7 +11,7 @@ function task(
   return {
     transferId: `transfer-${status}`,
     sourceId: "source-1",
-    sourceName: "产品手册",
+    sourceName: "Product manual",
     autoDownloaded,
     createdAt: "2026-08-11T01:00:00Z",
     transfer: {

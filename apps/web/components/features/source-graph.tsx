@@ -728,7 +728,7 @@ export function SourceGraph({
       alive = false;
       controller.abort();
     };
-    // graph 不能加入依赖；刷新时保留旧画面，避免闪烁。
+    // Do not add graph to deps; keep the previous frame on refresh to avoid flicker.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     source.id,

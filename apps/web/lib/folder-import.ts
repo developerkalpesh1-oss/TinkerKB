@@ -23,9 +23,9 @@ function normalizedName(name: string): string {
   return name.normalize("NFC").toLocaleLowerCase();
 }
 
-// 文件夹内查重按相对路径归一，使不同子目录下的同名文件不再互相误判为重复。
-// 后端为每次上传分配唯一 doc_id 存盘，同名文件不会互相覆盖，因此仅完整相对路径
-// 相同才算真正的重复。缺少相对路径时回退到文件名。
+// Folder dedupe normalizes relative paths so same-named files in different subfolders are not duplicates.
+// The backend assigns a unique doc_id per upload, so only identical full relative paths count as duplicates.
+// Fall back to filename when relative path is missing.
 function normalizedPath(path: string): string {
   return path.normalize("NFC").replace(/\\/g, "/").toLocaleLowerCase();
 }
@@ -161,7 +161,7 @@ export function resolveFolderImportItem(
   };
 }
 
-// 一键处理全部（已选中的）冲突文件：仅作用于待决定的冲突项，不动其它状态。
+// Resolve all selected conflicts in one action; only pending conflict items change.
 export function resolveAllFolderImportConflicts(
   plan: FolderImportPlan,
   decision: "skip" | "upload",

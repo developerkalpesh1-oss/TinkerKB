@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import type { Source } from "@/lib/types";
 import { loadKnowledgeWorkspace, SourceRow } from "./knowledge-workspace";
 
 const source: Source = {
   id: "3fe9533639544615bc732d8d7a8f648e",
   name: "AI",
-  description: "测试信源",
+  description: "Test source",
   source_type: "document",
   connector_kind: "file_upload",
   status: "active",
@@ -22,7 +22,7 @@ const source: Source = {
 };
 
 describe("knowledge source row", () => {
-  it("refreshes server statistics whenever the normal source list is entered", async () => {
+  it("reuses the session sources cache when the normal source list is entered", async () => {
     const calls: string[] = [];
 
     await loadKnowledgeWorkspace("normal", {
@@ -30,7 +30,7 @@ describe("knowledge source row", () => {
       refresh: async () => { calls.push("refresh"); },
     });
 
-    expect(calls).toEqual(["refresh"]);
+    expect(calls).toEqual(["ensure"]);
   });
 
   it("keeps the compact workspace lazy until it is explicitly refreshed", async () => {
@@ -47,8 +47,8 @@ describe("knowledge source row", () => {
   it("exposes a source id copy control outside its navigation link", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider
-        locale="zh-CN"
-        timeZone="Asia/Shanghai"
+        locale="en-US"
+        timeZone="UTC"
         messages={messages}
       >
         <SourceRow source={source} first />
@@ -56,9 +56,9 @@ describe("knowledge source row", () => {
     );
 
     const navigationEnd = html.indexOf("</a>");
-    const copyButton = html.indexOf('aria-label="复制信源 ID"');
+    const copyButton = html.indexOf('aria-label="Copy source ID"');
 
-    expect(html).toContain("信源 ID");
+    expect(html).toContain("Source ID");
     expect(html).toContain(
       'title="3fe9533639544615bc732d8d7a8f648e"',
     );

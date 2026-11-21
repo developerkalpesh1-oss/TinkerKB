@@ -75,7 +75,7 @@ async function cli(args) {
     const { stdout, stderr } = await promisify(execFile)(process.env.DSH_BIN ?? 'dsh', ['plugin', '--profile', 'live-acceptance', 'exec', 'dsh-sag', ...args], {
       cwd: evidence, env: process.env, timeout: 30000,
     })
-    assert.ok(stdout.includes('SAG 已连接。'), stdout + stderr)
+    assert.ok(stdout.includes('SAG is connected.'), stdout + stderr)
     record(`installed profile CLI ${args[0]}`, { output: stdout + stderr })
     return
   }
@@ -91,7 +91,7 @@ async function standaloneDoctor() {
   const { stdout, stderr } = await promisify(execFile)(process.execPath, [join(target, 'lib/dsh-sag-cli.js'), 'doctor'], {
     cwd: dir, env: { ...process.env, DSH_HOME: home }, timeout: 30000,
   })
-  assert.ok(stdout.includes('SAG 已连接。'), stdout + stderr)
+  assert.ok(stdout.includes('SAG is connected.'), stdout + stderr)
   record('standalone CLI doctor from the selected profile directory', { output: stdout + stderr })
 }
 
@@ -237,7 +237,7 @@ try {
     const denial = denied.content.map(part => part.type === 'text' ? part.text : '').join('\n')
     assert.ok(actualProfile
       ? denial.includes('tool "sag_delete_document" requires approval, but the call has no agent to route it through')
-      : denial.includes('删除 SAG 文档后无法恢复'), 'Deletion must fail at the real host approval gate')
+      : denial.includes('Deleted SAG documents cannot be restored'), 'Deletion must fail at the real host approval gate')
     assert.equal((await call(active.ctx, 'sag_get_document', { document_id: ingest.documentId, ...sourceArgs })).status, 'ready')
     record('registered deletion requires approval and preserves document', { denied: true })
   } else await searchRead(active.ctx)

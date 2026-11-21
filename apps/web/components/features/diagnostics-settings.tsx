@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useApp } from "@/components/features/app-shell";
 import { SettingsRow, SettingsSection } from "@/components/features/settings-section";
+import { useDiagnostics } from "@/hooks/use-diagnostics";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 export function DiagnosticsSettings() {
   const t = useTranslations("Diagnostics");
   const { diagnostics } = useApp();
+  const { entries } = useDiagnostics();
   const [exporting, setExporting] = React.useState(false);
   const [clearOpen, setClearOpen] = React.useState(false);
 
@@ -43,7 +45,7 @@ export function DiagnosticsSettings() {
     toast.success(t("clearSuccess"));
   };
 
-  const entryCount = diagnostics.entries.length;
+  const entryCount = entries.length;
 
   return (
     <div className="flex flex-col gap-6">

@@ -354,7 +354,7 @@ export function KnowledgeConfigForm() {
                 value={strategy}
                 onValueChange={(value) => {
                   if (disabledStrategies[value as ModelConfig["search_strategy"]]) {
-                    // 保险:后端拒的策略这里不允许赋值,避免 save 时 422 起手
+                    // Guard: disallow disabled strategies here to avoid save-time 422.
                     return;
                   }
                   setStrategy(value as ModelConfig["search_strategy"]);

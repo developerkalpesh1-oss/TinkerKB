@@ -5,10 +5,6 @@
 <h1 align="center">SAG</h1>
 
 <p align="center">
-  <strong>English</strong> · <a href="README-CN.md">简体中文</a>
-</p>
-
-<p align="center">
   <a href="https://arxiv.org/abs/2606.15971"><img alt="Paper" src="https://img.shields.io/badge/paper-arXiv%3A2606.15971-18181b" /></a>
   <a href="https://pypi.org/project/zleap-sag/"><img alt="PyPI" src="https://img.shields.io/pypi/v/zleap-sag?label=zleap--sag&color=18181b" /></a>
   <img alt="SAG version" src="https://img.shields.io/badge/SAG-v1.9.2-18181b" />

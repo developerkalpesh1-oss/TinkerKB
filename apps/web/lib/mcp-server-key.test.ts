@@ -14,6 +14,6 @@ describe("MCP server configuration keys", () => {
   it("repairs display names and falls back for non-ASCII source names", () => {
     expect(mcpServerKey("My Research Notes")).toBe("My-Research-Notes");
     expect(mcpServerKey("Café")).toBe("Cafe");
-    expect(mcpServerKey("中文资料", "sag-source-abc_123")).toBe("sag-source-abc_123");
+    expect(mcpServerKey("Chinese materials", "sag-source-abc_123")).toBe("sag-source-abc_123");
   });
 });

@@ -7,10 +7,10 @@ import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-// 附件需带 Bearer 访问：blob URL 会话级缓存（图片数量有限，不主动回收）
+// Attachments need Bearer access; conversation-scoped blob URL cache (few images, no eager eviction).
 const cache = new Map<string, string>();
 
-/** 鉴权图片 —— 本地预览用 url 直渲；服务端附件按 id 经 Bearer 拉取为 blob。 */
+/** Authenticated image — local preview via url; server attachments fetched by id with Bearer as blob. */
 export function AuthImage({
   id,
   url,

@@ -13,7 +13,7 @@ async function run(work) {
   busy = true;
   document.querySelectorAll("button, input, select").forEach(control => { control.disabled = true; });
   try { await work(); }
-  catch (error) { message(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, "") : "操作失败，请重试", true); }
+  catch (error) { message(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, "") : "Operation failed. Try again.", true); }
   finally {
     busy = false; document.querySelectorAll("button, input, select").forEach(control => { control.disabled = false; });
     if (pendingFocus) { element(pendingFocus).focus(); pendingFocus = null; }
@@ -31,7 +31,7 @@ function edit(profile) {
   element("web-url").value = profile ? profile.webOrigin + profile.appPrefix : "";
   element("deployment").value = profile?.deployment || "fnos";
   element("advanced").open = false;
-  element("form-title").textContent = profile ? "编辑连接" : "添加连接";
+  element("form-title").textContent = profile ? "Edit connection" : "Add connection";
   element("connections").hidden = true; element("add").hidden = true; element("editor").hidden = false;
   message(""); focus("web-url");
 }
@@ -48,30 +48,30 @@ async function load() {
     const info = document.createElement("div"); info.className = "connection-info";
     const heading = document.createElement("div"); heading.className = "connection-title";
     const title = document.createElement("strong"); title.textContent = profile.name; heading.append(title);
-    if (state.activeId === profile.id) { const active = document.createElement("span"); active.className = "badge"; active.textContent = "当前连接"; heading.append(active); }
+    if (state.activeId === profile.id) { const active = document.createElement("span"); active.className = "badge"; active.textContent = "Active"; heading.append(active); }
     const address = document.createElement("p"); address.className = "address";
-    address.textContent = profile.kind === "local-managed" ? "在这台电脑运行" : profile.webOrigin + profile.appPrefix;
+    address.textContent = profile.kind === "local-managed" ? "Runs on this computer" : profile.webOrigin + profile.appPrefix;
     info.append(heading, address); row.append(info);
     const actions = document.createElement("div"); actions.className = "actions";
-    const open = button("打开", async () => {
+    const open = button("Open", async () => {
       const result = await bridge.open(profile.id); await load();
-      if (result.opened) message("已打开知识库。");
+      if (result.opened) message("Knowledge base opened.");
     });
     open.dataset.action = "open"; actions.append(open);
     if (profile.kind === "remote-web") {
       const more = document.createElement("details"); more.className = "more";
-      const toggle = document.createElement("summary"); toggle.textContent = "更多"; toggle.setAttribute("aria-label", `${profile.name}的更多操作`);
+      const toggle = document.createElement("summary"); toggle.textContent = "More"; toggle.setAttribute("aria-label", `More actions for ${profile.name}`);
       const menu = document.createElement("div"); menu.className = "menu";
-      menu.append(button("编辑连接", async () => { edit(profile); }));
-      menu.append(button("检查连接", async () => { const result = await bridge.check(profile.id); message(result.message); }));
-      if (profile.deployment === "fnos") menu.append(button("登录 NAS 宿主", async () => { await bridge.hostLogin(profile.id); await load(); }));
-      menu.append(button("重新登录", async () => {
+      menu.append(button("Edit connection", async () => { edit(profile); }));
+      menu.append(button("Check connection", async () => { const result = await bridge.check(profile.id); message(result.message); }));
+      if (profile.deployment === "fnos") menu.append(button("Sign in to NAS host", async () => { await bridge.hostLogin(profile.id); await load(); }));
+      menu.append(button("Sign in again", async () => {
         await bridge.logout(profile.id);
         if (profile.deployment === "fnos") await load();
-        else message("已清除此连接的登录状态，请打开知识库重新登录。");
+        else message("Sign-in cleared for this connection. Open the knowledge base to sign in again.");
       }));
-      menu.append(button("删除连接", async () => {
-        if (!window.confirm("删除此连接并清除其登录状态？服务器上的知识库和任务会保留。")) return;
+      menu.append(button("Delete connection", async () => {
+        if (!window.confirm("Delete this connection and clear its sign-in state? Data and jobs on the server are kept.")) return;
         await bridge.remove(profile.id); await load();
       }, "destructive"));
       more.append(toggle, menu); actions.append(more);
@@ -85,7 +85,7 @@ element("connection-form").addEventListener("submit", event => {
     await bridge.save({ id: element("profile-id").value || undefined,
       name: element("name").value.trim() || new URL(webUrl).hostname,
       webUrl, deployment: element("deployment").value });
-    await load(); closeEditor(); message("连接已保存，点击“打开”进入知识库。");
+    await load(); closeEditor(); message("Connection saved. Choose Open to enter the knowledge base.");
   });
 });
 element("add").addEventListener("click", () => { if (!busy) edit(); });

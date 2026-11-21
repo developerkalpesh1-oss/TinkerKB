@@ -8,7 +8,7 @@ import {
 
 const descriptor: SagConnectionDescriptor = {
   schemaVersion: 1,
-  name: '我的 SAG',
+  name: 'My SAG',
   apiUrl: 'https://sag.example.test/api',
   mcpUrl: 'https://sag.example.test/mcp',
   accessToken: 'secret-token',
@@ -77,7 +77,7 @@ describe('SagConnectionStore', () => {
 
     expect(settings.get()).toMatchObject({
       mode: 'local',
-      name: '我的 SAG',
+      name: 'My SAG',
       apiUrl: descriptor.apiUrl,
       mcpUrl: descriptor.mcpUrl,
       credentialId: 'local',

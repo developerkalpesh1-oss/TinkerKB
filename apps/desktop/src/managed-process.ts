@@ -44,10 +44,10 @@ export function manageProcess(child: EventEmitter, options: ProcessOptions) {
   child.once("exit", (code: number | null, signal?: string) => {
     exited = true;
     markExited();
-    fail(new Error(`${options.name} 服务已退出 (${signal ?? code ?? "unknown"})`));
+    fail(new Error(`${options.name} service exited (${signal ?? code ?? "unknown"})`));
   });
   child.on("error", (error: unknown) => {
-    fail(new Error(`${options.name} 服务异常: ${error instanceof Error ? error.message : String(error)}`));
+    fail(new Error(`${options.name} service error: ${error instanceof Error ? error.message : String(error)}`));
     // Node spawn failures have no exit event; Electron fatal errors do.
     if (!options.hasPid()) { exited = true; markExited(); }
   });
@@ -74,7 +74,7 @@ export function manageProcess(child: EventEmitter, options: ProcessOptions) {
             if (!await completedWithin(exit, options.forceMs ?? 5_000)) throw error;
           }
           if (!await completedWithin(exit, options.forceMs ?? 5_000)) {
-            throw new Error(`${options.name} 服务未能退出，请关闭 SAG 后重试`);
+            throw new Error(`${options.name} service did not exit. Close SAG and try again.`);
           }
         }
         await options.afterExit?.();

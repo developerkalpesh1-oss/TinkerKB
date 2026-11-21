@@ -19,7 +19,7 @@ from zleap.sag.config import EmbeddingConfig, LLMConfig
 from zleap.sag.operations import OperationContext, ProcessSourceRequest
 from zleap.sag.pipeline import ArticleSource, ExtractionOptions, SourceDescriptor
 
-CONTENT = "# 上传说明\n\nDW-2412P30 单文件上传上限为 100 MiB。🙂"
+CONTENT = "# Upload guide\n\nDW-2412P30 single-file upload limit is 100 MiB."
 
 
 class LocalProvider:
@@ -53,8 +53,8 @@ class LocalProvider:
             result = {"useful_relations": [1]}
         else:
             result = {"type": "response", "data": {"items": [{
-                "title": "单文件上传限制", "content": "DW-2412P30 的上传上限是 100 MiB。",
-                "entities": [{"type": "product", "name": "DW-2412P30", "description": "产品型号"}],
+                "title": "Single-file upload limit", "content": "DW-2412P30 upload limit is 100 MiB.",
+                "entities": [{"type": "product", "name": "DW-2412P30", "description": "product model"}],
                 "is_valid": True, "children": [],
             }]}}
         return web.json_response({
@@ -114,7 +114,7 @@ async def test_published_015_sidecar_starts_searches_reads_cancels_and_restarts(
                     fence_token=1, owner_id="test", lease_seconds=30,
                 ),
                 source=ArticleSource(content=CONTENT, descriptor=SourceDescriptor(
-                    data_source_id="product-docs", source_id="manual", source_type="article", title="上传说明",
+                    data_source_id="product-docs", source_id="manual", source_type="article", title="Upload guide",
                 )),
                 extraction_options=ExtractionOptions(contract="minimal"),
             ))
@@ -134,7 +134,7 @@ async def test_published_015_sidecar_starts_searches_reads_cancels_and_restarts(
                 "evidenceRead": True, "namespaces": ["product-docs"],
             }
             for mode in ("fast", "precise"):
-                found = await send(process, 2, "search", {"query": "DW-2412P30 上传限制", "namespaces": ["product-docs"], "mode": mode, "limit": 5})
+                found = await send(process, 2, "search", {"query": "DW-2412P30 upload limit", "namespaces": ["product-docs"], "mode": mode, "limit": 5})
                 evidence = found["result"]["evidences"][0]
                 assert evidence["namespaceId"] == "product-docs"
                 assert evidence["sourceId"] == "manual"

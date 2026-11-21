@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import englishMessages from "@/messages/en-US.json";
 import { api, ApiError } from "@/lib/api";
 import type { DshIntegrationDescriptor, Source } from "@/lib/types";
@@ -37,7 +37,7 @@ function integration(
 const sources: Source[] = [
   {
     id: "source-a",
-    name: "项目资料",
+    name: "Project materials",
     description: "",
     source_type: "document",
     connector_kind: "local",
@@ -52,7 +52,7 @@ const sources: Source[] = [
 
 function provider(children: React.ReactNode) {
   return (
-    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+    <NextIntlClientProvider locale="en-US" messages={messages}>
       {children}
     </NextIntlClientProvider>
   );
@@ -96,7 +96,7 @@ function pointerEvent(type: string) {
 
 async function chooseSource(container: HTMLElement, sourceName: string) {
   const trigger = container.querySelector<HTMLButtonElement>(
-    '[aria-label="DeepSeek Harness 的默认知识库"]',
+    '[aria-label="Default knowledge base for DeepSeek Harness"]',
   );
   if (!trigger) throw new Error("default knowledge selector not found");
   await act(async () => {
@@ -134,7 +134,7 @@ afterEach(() => {
 
 describe("dsh service settings", () => {
   it.each(["deleting", "delete_failed"] as const)("excludes %s sources without clearing the saved default", async (status) => {
-    vi.spyOn(api, "listSources").mockResolvedValue([...sources, { ...sources[0], id: "deleted-source", name: "正在删除的资料", status }]);
+    vi.spyOn(api, "listSources").mockResolvedValue([...sources, { ...sources[0], id: "deleted-source", name: "Deleting… archive", status }]);
     vi.spyOn(api, "dshIntegration").mockResolvedValue(integration({ defaultSourceId: "deleted-source" }));
     const updates: unknown[] = [];
     vi.spyOn(api, "updateDshIntegration").mockImplementation(async (value) => {
@@ -143,11 +143,11 @@ describe("dsh service settings", () => {
     });
     const mounted = await mount();
     try {
-      const trigger = mounted.container.querySelector<HTMLButtonElement>('[aria-label="DeepSeek Harness 的默认知识库"]')!;
+      const trigger = mounted.container.querySelector<HTMLButtonElement>('[aria-label="Default knowledge base for DeepSeek Harness"]')!;
       await act(async () => { trigger.dispatchEvent(pointerEvent("pointerdown")); });
       const options = [...document.body.querySelectorAll('[role="option"]')].map((item) => item.textContent);
-      expect(options).toContain("项目资料");
-      expect(options).not.toContain("正在删除的资料");
+      expect(options).toContain("Project materials");
+      expect(options).not.toContain("Deleting… archive");
       expect(updates).toEqual([]);
     } finally { await unmount(mounted.root, mounted.container); }
   });
@@ -174,15 +174,15 @@ describe("dsh service settings", () => {
       extensions: ["md", "pdf"],
     });
     expect(mounted.container.querySelector(
-      '[aria-label="DeepSeek Harness 的默认知识库"]',
+      '[aria-label="Default knowledge base for DeepSeek Harness"]',
     )).not.toBeNull();
-    expect(mounted.container.textContent).toContain("自动发现本机知识库连接");
+    expect(mounted.container.textContent).toContain("discovers the local knowledge connection automatically");
     expect(mounted.container.textContent).toContain(
       "dsh plugin --profile web exec dsh-sag setup ./sag-dsh.json",
     );
-    expect(button(mounted.container, "复制")).not.toBeNull();
-    expect(mounted.container.textContent).toContain("未设置（搜索全部；写入时选择）");
-    expect(messages.DshService.noDefaultSource).toBe("未设置（搜索全部；写入时选择）");
+    expect(button(mounted.container, "Copy")).not.toBeNull();
+    expect(mounted.container.textContent).toContain("Not set (searches all; choose when writing)");
+    expect(messages.DshService.noDefaultSource).toBe("Not set (searches all; choose when writing)");
     expect(englishMessages.DshService.noDefaultSource).toBe(
       "Not set (searches all; choose when writing)",
     );
@@ -194,9 +194,9 @@ describe("dsh service settings", () => {
       .mockResolvedValue(integration({ defaultSourceId: "source-a" }));
     const mounted = await mount();
 
-    await chooseSource(mounted.container, "项目资料");
+    await chooseSource(mounted.container, "Project materials");
     expect(update).toHaveBeenLastCalledWith("source-a");
-    await chooseSource(mounted.container, "未设置（搜索全部；写入时选择）");
+    await chooseSource(mounted.container, "Not set (searches all; choose when writing)");
     expect(update).toHaveBeenLastCalledWith(null);
     await unmount(mounted.root, mounted.container);
   });
@@ -212,7 +212,7 @@ describe("dsh service settings", () => {
       .mockImplementation(() => undefined);
     const anchorRemove = vi.spyOn(HTMLAnchorElement.prototype, "remove");
 
-    await click(button(mounted.container, "下载配置"));
+    await click(button(mounted.container, "Download configuration"));
 
     expect(api.downloadDshConnection).toHaveBeenCalledOnce();
     expect(createObjectURL).toHaveBeenCalledOnce();
@@ -229,14 +229,14 @@ describe("dsh service settings", () => {
 
   it("reports a failed connection download", async () => {
     vi.spyOn(api, "downloadDshConnection").mockRejectedValue(
-      new ApiError(500, "download_failed", "连接配置下载失败"),
+      new ApiError(500, "download_failed", "Unable to download the connection configuration"),
     );
     const reportError = vi.spyOn(toast, "error");
     const mounted = await mount();
 
-    await click(button(mounted.container, "下载配置"));
+    await click(button(mounted.container, "Download configuration"));
 
-    expect(reportError).toHaveBeenCalledWith("连接配置下载失败");
+    expect(reportError).toHaveBeenCalledWith("Unable to download the connection configuration");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -244,11 +244,11 @@ describe("dsh service settings", () => {
     const regenerate = vi.spyOn(api, "regenerateDshToken").mockResolvedValue(integration());
     const mounted = await mount();
 
-    await click(button(mounted.container, "重建连接"));
+    await click(button(mounted.container, "Rebuild connection"));
     expect(regenerate).not.toHaveBeenCalled();
-    const initial = button(mounted.container, "重建连接");
+    const initial = button(mounted.container, "Rebuild connection");
     const confirm = [...document.body.querySelectorAll("button")].find((candidate) =>
-      candidate.textContent?.includes("重建连接") && candidate !== initial,
+      candidate.textContent?.includes("Rebuild connection") && candidate !== initial,
     );
     if (!confirm) throw new Error("rebuild confirmation button not found");
     await click(confirm);

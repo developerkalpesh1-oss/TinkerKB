@@ -37,43 +37,43 @@ class MCPToolDetail(TypedDict):
 MCP_TOOL_DETAILS: tuple[MCPToolDetail, ...] = (
     {
         "name": "list_sources",
-        "label": "查看信源",
-        "description": "查看当前可访问的知识来源、文档数和分块数，并获取 source_id。",
+        "label": "List sources",
+        "description": "List accessible knowledge sources with document and chunk counts, and obtain source_id.",
     },
     {
         "name": "search",
-        "label": "语义检索",
-        "description": "按含义查找相关资料，适合自然语言问题、概念和模糊表述；返回证据片段及 chunk_id。",
+        "label": "Semantic search",
+        "description": "Find related material by meaning; good for natural-language questions, concepts, and fuzzy phrasing. Returns evidence snippets and chunk_id.",
     },
     {
         "name": "get_entity",
-        "label": "查询实体",
-        "description": "查找人物、组织或概念，并汇总它在资料中的相关上下文。",
+        "label": "Get entity",
+        "description": "Look up a person, organization, or concept and summarize related context from the material.",
     },
     {
         "name": "list_documents",
-        "label": "查看文档",
-        "description": "列出文档、处理状态和分块数量，并获取 document_id。",
+        "label": "List documents",
+        "description": "List documents, processing status, and chunk counts, and obtain document_id.",
     },
     {
         "name": "outline",
-        "label": "文档大纲",
-        "description": "按标题层级查看指定文档的章节树及各章节下的分块，并获取 chunk_id，便于快速定位内容。",
+        "label": "Document outline",
+        "description": "View the heading hierarchy for a document, with chunks under each section and chunk_id, to locate content quickly.",
     },
     {
         "name": "grep",
-        "label": "精确查找",
-        "description": "按原文字面内容查找，适合专名、编号、固定短语和代码；返回命中上下文及 chunk_id。",
+        "label": "Exact match",
+        "description": "Search literal text; good for proper names, IDs, fixed phrases, and code. Returns match context and chunk_id.",
     },
     {
         "name": "read",
-        "label": "按行读原文",
-        "description": "按行分页读取指定文档的文本（PDF、Office 等读取解析后的 Markdown），适合查看连续上下文。",
+        "label": "Read by line",
+        "description": "Paginate through a document's text by line (PDF/Office use the parsed Markdown). Useful for continuous context.",
     },
     {
         "name": "get_chunk",
-        "label": "读取分块",
-        "description": "通过 chunk_id 读取一个分块的完整原文，用于核对和引用证据。",
+        "label": "Get chunk",
+        "description": "Read the full text of a chunk by chunk_id for verification and citation.",
     },
 )
 MCP_TOOL_NAMES = tuple(tool["name"] for tool in MCP_TOOL_DETAILS)
@@ -178,9 +178,9 @@ def build_source_mcp(
     mcp = FastMCP(
         "sag-knowledge",
         instructions=(
-            "SAG 知识库 MCP：默认检索全部信源，也可向工具传 source_id 限定范围。"
-            "先用 list_sources/list_documents 了解资料范围，再用 search、grep、outline、"
-            "read 和 get_chunk 获取可引用证据。回答请依据 search 返回的编号证据。"
+            "TinkerKB Knowledge MCP: search all sources by default, or pass source_id to tools to narrow scope. "
+            "Start with list_sources/list_documents to understand the corpus, then use search, grep, outline, "
+            "read, and get_chunk for citable evidence. Base answers on the numbered evidence from search."
         ),
         stateless_http=stateless_http,
         transport_security=transport_security,

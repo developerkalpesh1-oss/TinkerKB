@@ -36,7 +36,7 @@ server.listen(0, "127.0.0.1", async () => {
     const local = await wait(() => BrowserWindow.getAllWindows().find(window => window.webContents.getURL() === process.env.SAG_DESKTOP_DEV_WEB_URL && !window.webContents.isLoading()));
     assert.ok(local, "fresh install opens local knowledge directly");
     assert.equal(BrowserWindow.getAllWindows().some(window => window.webContents.getURL().endsWith("workspaces.html")), false);
-    Menu.getApplicationMenu().items.find(item => item.label === "工作区").submenu.items[0].click();
+    Menu.getApplicationMenu().items.find(item => item.label === "Workspace").submenu.items[0].click();
     const manager = await wait(() => BrowserWindow.getAllWindows().find(window => window.webContents.getURL().endsWith("workspaces.html")));
     await wait(() => !manager.webContents.isLoading());
     const url = `http://127.0.0.1:${server.address().port}/app/sag`;
@@ -57,7 +57,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(BrowserWindow.getAllWindows().length, beforePopupWindows);
     assert.equal(upstreamRequests.some(target => target.includes("/authorize") || target.includes("/callback")), false);
     await wait(() => !manager.webContents.isLoading());
-    assert.match(await manager.webContents.executeJavaScript('document.getElementById("message").textContent'), /弹窗.*尚不支持/);
+    assert.match(await manager.webContents.executeJavaScript('document.getElementById("message").textContent'), /popup.*not supported/);
     // The ordinary same-origin main-window login route remains available.
     await remote.loadURL(url + "/login");
     assert.equal(await remote.webContents.executeJavaScript('typeof window.sagDesktop + ":" + typeof window.sagWorkspaces'), "undefined:undefined");
@@ -65,8 +65,8 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal((await session.fromPartition(second.partition).cookies.get({url})).length, 0);
     assert.equal((await manager.webContents.executeJavaScript(`window.sagWorkspaces.check(${JSON.stringify(first.id)})`)).ok, true);
     assert.equal(await manager.webContents.executeJavaScript(`typeof window.sagWorkspaces.hostLogin`), "function");
-    assert.equal(await manager.webContents.executeJavaScript('[...document.querySelectorAll("button")].some(button => button.textContent === "登录 NAS 宿主")'), true);
-    await manager.webContents.executeJavaScript('[...document.querySelectorAll("button")].find(button => button.textContent === "登录 NAS 宿主").click(); true');
+    assert.equal(await manager.webContents.executeJavaScript('[...document.querySelectorAll("button")].some(button => button.textContent === "Sign in to NAS host")'), true);
+    await manager.webContents.executeJavaScript('[...document.querySelectorAll("button")].find(button => button.textContent === "Sign in to NAS host").click(); true');
     const originRoot = new URL(url).origin + "/";
     const host = await wait(() => BrowserWindow.getAllWindows().find(window => window.webContents.getURL() === originRoot));
     await wait(() => !host.webContents.isLoading());
@@ -95,7 +95,7 @@ server.listen(0, "127.0.0.1", async () => {
     await wait(() => !manager.webContents.isLoading());
     await wait(() => manager.webContents.getURL().endsWith("workspaces.html"));
     await new Promise(resolve => setTimeout(resolve, 500));
-    assert.match(await manager.webContents.executeJavaScript('document.getElementById("message").textContent'), /连接不可用|加载失败|无法连接/);
+    assert.match(await manager.webContents.executeJavaScript('document.getElementById("message").textContent'), /unavailable|failed to load|could not connect/);
     console.log("PASS actual Electron default local startup, optional connection settings, remote no preload, partition isolation, popup denial, host login, fnOS-only routing, logout and offline recovery");
   } catch (error) { failed = true; console.error(error); }
   finally { server.close(); app.exit(failed ? 1 : 0); }

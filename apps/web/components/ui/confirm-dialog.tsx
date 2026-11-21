@@ -16,8 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * 统一确认对话框 —— AlertDialog 内核（真模态，Esc/点遮罩不误触发确认）。
- * 危险操作给出清晰后果说明；主按钮即动作本身（如「删除信源」而非「确定」）。
+ * Shared confirm dialog — AlertDialog core (true modal; Esc/backdrop do not confirm accidentally).
+ * Destructive actions explain consequences; the primary button names the action (e.g. "Delete source").
  */
 export function ConfirmDialog({
   open,

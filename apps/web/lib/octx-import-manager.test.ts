@@ -6,7 +6,7 @@ import type { OctxTransfer } from "@/lib/types";
 function transfer(status: OctxTransfer["status"], progress = 0): OctxTransfer {
   return {
     id: "import-1", direction: "import", status, progress,
-    asset: { id: "asset-1", name: "产品手册" }, release: null,
+    asset: { id: "asset-1", name: "Product manual" }, release: null,
     target_source_id: null, installation_id: null, allowed_actions: [],
     decision_token: null, conflicts: [], excluded_documents: [], record_counts: {},
     capabilities: {}, progress_detail: { phase: "rebuilding_documents", completed_documents: 2, total_documents: 4 },

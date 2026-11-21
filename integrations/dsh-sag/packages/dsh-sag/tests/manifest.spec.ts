@@ -30,7 +30,6 @@ describe('package manifest', () => {
     expect(manifest.files).toContain('docs/embedded.md')
     expect(manifest.files).toContain('runtime')
     expect(manifest.files).toContain('README.md')
-    expect(manifest.files).toContain('README.zh.md')
     expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.0.4')
     const supportedHostRange = '0.2.0-rc.2'
     expect(manifest.peerDependencies['@deepseek-ai/dsh-tools']).toBe(supportedHostRange)
@@ -86,7 +85,6 @@ describe('package manifest', () => {
   it('keeps every public README focused on quick local usage', async () => {
     const readmes = await Promise.all([
       readText('../../../README.md'),
-      readText('../README.zh.md'),
       readText('../README.md'),
     ])
 
@@ -94,7 +92,7 @@ describe('package manifest', () => {
       expect(readme).toContain('dsh plugin --profile web exec dsh-sag setup')
       expect(readme).toContain('dsh plugin --profile web exec dsh-sag doctor')
       expect(readme).not.toMatch(/^dsh-sag (?:setup|doctor)/gmu)
-      expect(readme).not.toMatch(/实施计划|迭代计划|路线图|第一阶段|第二阶段|origin\/main/iu)
+      expect(readme).not.toMatch(/implementation plan|iteration plan|roadmap|phase one|phase two|origin\/main/iu)
       expect(readme).not.toMatch(/implementation plan|iteration history|roadmap|test matrix/iu)
       expect(readme).not.toContain('DSH_SAG_ENV_FILE')
     }
@@ -102,18 +100,15 @@ describe('package manifest', () => {
 
   it('documents all setup routes and keeps embedded setup in the advanced guide', async () => {
     const root = await readText('../../../README.md')
-    const zh = await readText('../README.zh.md')
     const en = await readText('../README.md')
     const embedded = await readText('../docs/embedded.md')
 
-    for (const readme of [root, zh, en]) {
+    for (const readme of [root, en]) {
       expect(readme).toContain('dsh plugin --profile web exec dsh-sag setup\n')
       expect(readme).toContain('dsh plugin --profile web exec dsh-sag setup ./sag-dsh.json')
       expect(readme).toContain('dsh plugin --profile web exec dsh-sag setup --url http://127.0.0.1:8000')
     }
-    expect(zh).toContain('docs/embedded.md')
     expect(en).toContain('docs/embedded.md')
-    expect(zh.indexOf('exec dsh-sag setup')).toBeGreaterThan(zh.indexOf('exec dsh-sag doctor'))
     expect(en.indexOf('exec dsh-sag setup')).toBeGreaterThan(en.indexOf('exec dsh-sag doctor'))
     expect(embedded).toContain('Python 3.11')
     expect(embedded).toContain('dsh plugin --profile web exec node node_modules/@zleap-ai/dsh-sag/scripts/setup-runtime.mjs')

@@ -11,14 +11,14 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# NEXT_PUBLIC_* 在构建时内联；浏览器直连该地址
+# NEXT_PUBLIC_* is inlined at build time; the browser talks to this URL directly
 ARG NEXT_PUBLIC_API_BASE=http://localhost:8000
 ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
 ARG NEXT_PUBLIC_ENABLE_WINDOW_SCALING=true
 ENV NEXT_PUBLIC_ENABLE_WINDOW_SCALING=$NEXT_PUBLIC_ENABLE_WINDOW_SCALING
 RUN npm run build
 
-# ── runner（standalone）────────────────────────────────
+# ── runner (standalone) ────────────────────────────────
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1

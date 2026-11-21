@@ -36,9 +36,9 @@ export function WindowModeToggle({
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="icon"
-            className="hidden size-8 md:inline-flex"
+            className="hidden size-9 rounded-xl md:inline-flex"
             onClick={onToggle}
             aria-label={ariaLabel}
           >

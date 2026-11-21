@@ -25,8 +25,8 @@ function json(response, status, value, headers = {}) {
 function source() {
   return {
     id: SOURCE_ID,
-    name: '个人知识库',
-    description: '本地 fixture',
+    name: 'Personal knowledge base',
+    description: 'local fixture',
     source_type: 'document',
     connector_kind: 'file_upload',
     status: 'active',
@@ -109,7 +109,7 @@ export async function startFakeSagServer(options = {}) {
         requests.push(route)
         json(response, 200, {
           schemaVersion: 1,
-          name: 'SAG 知识库',
+          name: 'SAG knowledge base',
           apiUrl: `${origin}/api/v1`,
           mcpUrl: `${origin}/mcp/`,
           accessToken: ACCESS_TOKEN,
@@ -203,7 +203,7 @@ export async function startFakeSagServer(options = {}) {
             score: 0.99,
             rank: 1,
             source_id: SOURCE_ID,
-            source_name: '个人知识库',
+            source_name: 'Personal knowledge base',
           }],
           events: [], entities: [], relations: [], source_hits: [],
           summary: '', exploration_id: null, stats: { sources: 1 },
@@ -216,7 +216,7 @@ export async function startFakeSagServer(options = {}) {
           heading: 'Uploaded',
           content: CONTENT,
           source_id: SOURCE_ID,
-          source_name: '个人知识库',
+          source_name: 'Personal knowledge base',
         })
       } else {
         json(response, 404, { error: { code: 'not_found', message: 'fixture route not found', retryable: false } })

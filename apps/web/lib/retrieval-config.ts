@@ -27,8 +27,8 @@ export const DEFAULT_SEARCH_STRATEGY: SearchStrategy = "vector";
 
 /**
  * Capability keys a strategy needs from the current vector provider.
- * 后端 apps/api/sag_api/enums.py::SEARCH_STRATEGY_REQUIREMENTS 是权威来源;
- * 前端只用来在拿不到 disabled map 时兜底渲染,避免用户点了才发现打不通。
+ * Backend authority: apps/api/sag_api/enums.py::SEARCH_STRATEGY_REQUIREMENTS.
+ * Frontend fallback when disabled map is missing so UI does not offer unusable strategies.
  */
 export const SEARCH_STRATEGY_REQUIREMENTS = {
   vector: [] as const,

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
 import { beginDocumentMutation, deriveDocumentActivity } from "@/lib/document-activity";
 import type { Doc, Source } from "@/lib/types";
-import zh from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import en from "@/messages/en-US.json";
 import { DocumentList } from "./document-list";
 import { DocumentDetailContent } from "./detail-panel";
@@ -26,20 +26,20 @@ const base: Doc = {
   created_at: "2026-10-07T00:00:00Z", updated_at: "2026-10-07T00:00:00Z",
 };
 
-function provider(children: React.ReactNode, locale: "zh-CN" | "en-US" = "zh-CN") {
-  return <NextIntlClientProvider locale={locale} timeZone="UTC" messages={locale === "zh-CN" ? zh : en}>
+function provider(children: React.ReactNode) {
+  return <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={en}>
     {children}
   </NextIntlClientProvider>;
 }
 
-function list(doc: Doc, variant: "normal" | "compact" = "normal", locale: "zh-CN" | "en-US" = "zh-CN", resume = false) {
+function list(doc: Doc, variant: "normal" | "compact" = "normal", resume = false) {
   const container = document.createElement("div");
   const activity = deriveDocumentActivity(doc, resume ? beginDocumentMutation(doc, "resume") : undefined);
   container.innerHTML = renderToStaticMarkup(provider(
     <OctxExportProvider>
       <DocumentList sourceId="source-1" sourceName="Reports" documents={[doc]}
         activities={{ [doc.id]: activity }} onAction={async () => true} variant={variant} />
-    </OctxExportProvider>, locale,
+    </OctxExportProvider>,
   ));
   return container;
 }
@@ -47,7 +47,7 @@ function list(doc: Doc, variant: "normal" | "compact" = "normal", locale: "zh-CN
 describe("document processing in existing list layouts", () => {
   it.each(["normal", "compact"] as const)("shows real chunk counts without an overall percentage in %s rows", (variant) => {
     const view = list(base, variant);
-    expect(view.textContent).toContain("已处理 8 / 20 个分块");
+    expect(view.textContent).toContain("Processed 8 / 20 chunks");
     expect(view.textContent).not.toContain("%");
     const bar = view.querySelector('[role="progressbar"]');
     expect(bar?.getAttribute("aria-valuenow")).toBe("8");
@@ -55,64 +55,64 @@ describe("document processing in existing list layouts", () => {
   });
 
   it.each([
-    ["queued", "pending", "等待处理"],
-    ["parsing", "loading", "解析文档"],
-    ["chunking", "loading", "划分分块"],
-    ["indexing", "loading", "生成分块向量"],
-    ["waiting_extraction", "extracting", "等待抽取"],
-    ["finalizing", "extracting", "整理并保存结果"],
-    ["waiting_retry", "pending", "等待后台重试"],
+    ["queued", "pending", "Waiting to process"],
+    ["parsing", "loading", "Parsing document"],
+    ["chunking", "loading", "Splitting into chunks"],
+    ["indexing", "loading", "Embedding chunks"],
+    ["waiting_extraction", "extracting", "Waiting to extract"],
+    ["finalizing", "extracting", "Organizing and saving results"],
+    ["waiting_retry", "pending", "Waiting for background retry"],
   ] as const)("shows %s without borrowing counts from the previous stage", (stage, status, label) => {
     const view = list({ ...base, status, processing_stage: stage, processed_chunks: 20 });
     expect(view.textContent).toContain(label);
-    expect(view.textContent).not.toContain("已处理");
+    expect(view.textContent).not.toContain("Processed 20 / 20 chunks");
     expect(view.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it("treats all chunks as awaiting persistence, never as a finished document", () => {
     const view = list({ ...base, processed_chunks: 20 });
-    expect(view.textContent).toContain("整理并保存结果");
-    expect(view.textContent).not.toContain("就绪");
+    expect(view.textContent).toContain("Organizing and saving results");
+    expect(view.textContent).not.toContain("Ready");
     expect(view.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it.each(["paused", "failed", "ready"] as const)("keeps %s authoritative over a stale processing stage", (status) => {
     const view = list({ ...base, status, processing_stage: "finalizing", processed_chunks: 20 });
-    expect(view.textContent).toContain({ paused: "已暂停", failed: "失败", ready: "就绪" }[status]);
-    expect(view.textContent).not.toContain("整理并保存结果");
+    expect(view.textContent).toContain({ paused: "Paused", failed: "Failed", ready: "Ready" }[status]);
+    expect(view.textContent).not.toContain("Organizing and saving results");
     expect(view.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it.each(["normal", "compact"] as const)("keeps old published exports available in %s rows", (variant) => {
     for (const status of ["paused", "failed", "extracting"] as const) {
       const view = list({ ...base, status, has_publication: true, event_count: 4 }, variant);
-      const exportButton = view.querySelector<HTMLButtonElement>('button[title="导出此文档为 .octx"]');
+      const exportButton = view.querySelector<HTMLButtonElement>('button[title="Export this document as .octx"]');
       expect(exportButton).not.toBeNull();
       expect(exportButton?.disabled).toBe(false);
-      if (variant === "normal") expect(view.textContent).toContain("20 块 / 4 事件");
+      if (variant === "normal") expect(view.textContent).toContain("20 chunks / 4 events");
     }
   });
 
   it("allows exporting the published version while a resume mutation is pending", () => {
-    const view = list({ ...base, status: "paused", has_publication: true }, "normal", "zh-CN", true);
-    expect(view.querySelector<HTMLButtonElement>('button[title="导出此文档为 .octx"]')?.disabled).toBe(false);
+    const view = list({ ...base, status: "paused", has_publication: true }, "normal", true);
+    expect(view.querySelector<HTMLButtonElement>('button[title="Export this document as .octx"]')?.disabled).toBe(false);
   });
 
   it("does not offer export for an unpublished candidate", () => {
-    expect(list({ ...base, has_publication: false }).querySelector('button[title="导出此文档为 .octx"]')).toBeNull();
+    expect(list({ ...base, has_publication: false }).querySelector('button[title="Export this document as .octx"]')).toBeNull();
   });
 
   it("keeps local resume feedback ahead of stale saved progress", () => {
-    const view = list({ ...base, status: "paused", processed_chunks: 20 }, "normal", "zh-CN", true);
-    expect(view.textContent).toContain("正在继续");
-    expect(view.textContent).not.toContain("整理并保存结果");
+    const view = list({ ...base, status: "paused", processed_chunks: 20 }, "normal", true);
+    expect(view.textContent).toContain("Resuming");
+    expect(view.textContent).not.toContain("Organizing and saving results");
     expect(view.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it.each(["paused", "failed"] as const)("retains the final reported count when saving ends as %s", (status) => {
     const view = list({ ...base, status, processing_stage: "finalizing", processed_chunks: 20 });
-    expect(view.textContent).toContain("已处理 20 / 20 个分块");
-    expect(view.textContent).toContain(status === "paused" ? "已暂停" : "失败");
+    expect(view.textContent).toContain("Processed 20 / 20 chunks");
+    expect(view.textContent).toContain(status === "paused" ? "Paused" : "Failed");
     expect(view.querySelector('[role="progressbar"]')).toBeNull();
   });
 
@@ -125,15 +125,15 @@ describe("document processing in existing list layouts", () => {
     { processed_chunks: 21, total_chunks: 20 },
   ])("does not invent chunk counts or use legacy percentages for incomplete data %j", (patch) => {
     const view = list({ ...base, ...patch });
-    expect(view.textContent).toContain("抽取中");
+    expect(view.textContent).toContain("Extracting");
     expect(view.textContent).not.toContain("%");
-    expect(view.textContent).not.toContain("已处理");
+    expect(view.textContent).not.toMatch(/Processed \d+ \/ \d+ chunks/);
     expect(view.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it("renders equivalent English stage and count information", () => {
-    expect(list(base, "normal", "en-US").textContent).toContain("Processed 8 / 20 chunks");
-    expect(list({ ...base, processing_stage: "finalizing" }, "compact", "en-US").textContent)
+    expect(list(base, "normal").textContent).toContain("Processed 8 / 20 chunks");
+    expect(list({ ...base, processing_stage: "finalizing" }, "compact").textContent)
       .toContain("Organizing and saving results");
   });
 });
@@ -171,7 +171,7 @@ describe("live document details", () => {
     await render();
     expect(fetchBody).toHaveBeenCalledWith(expect.stringContaining("/parsed"), expect.any(Object));
     expect(container.textContent).toContain("the retained published text");
-    expect(container.querySelector('[role="tab"][data-state="active"]')?.textContent).toBe("解析内容");
+    expect(container.querySelector('[role="tab"][data-state="active"]')?.textContent).toBe("Parsed content");
   });
 
   it("refreshes a published body when publication changes without changing its boolean", async () => {
@@ -195,15 +195,15 @@ describe("live document details", () => {
       .mockResolvedValueOnce({ ...base, processed_chunks: 20, processing_stage: "finalizing" })
       .mockResolvedValue({ ...base, status: "ready", processed_chunks: 20, processing_stage: "ready", event_count: 4 });
     await render();
-    expect(container.textContent).toContain("已处理 8 / 20 个分块");
+    expect(container.textContent).toContain("Processed 8 / 20 chunks");
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("已处理 15 / 20 个分块");
+    expect(container.textContent).toContain("Processed 15 / 20 chunks");
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("正在检查处理结果并保存，完成后即可检索");
+    expect(container.textContent).toContain("Checking and saving results. The document will be searchable when this finishes.");
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("就绪");
-    expect(container.textContent).not.toContain("正在检查处理结果并保存");
+    expect(container.textContent).toContain("Ready");
+    expect(container.textContent).not.toContain("Checking and saving results");
     expect(container.textContent).not.toContain("%");
   });
 
@@ -218,7 +218,7 @@ describe("live document details", () => {
     await act(async () => release(base));
     expect(container.textContent).toContain("second.pdf");
     expect(container.textContent).not.toContain("report.pdf");
-    expect(container.textContent).toContain("已处理 3 / 20 个分块");
+    expect(container.textContent).toContain("Processed 3 / 20 chunks");
   });
 
   it("refreshes a paused document on focus and resumes live updates", async () => {
@@ -227,11 +227,11 @@ describe("live document details", () => {
       .mockResolvedValueOnce({ ...base, processed_chunks: 1 })
       .mockResolvedValue({ ...base, processed_chunks: 2 });
     await render();
-    expect(container.textContent).toContain("已暂停");
+    expect(container.textContent).toContain("Paused");
     await act(async () => window.dispatchEvent(new Event("focus")));
-    expect(container.textContent).toContain("已处理 1 / 20 个分块");
+    expect(container.textContent).toContain("Processed 1 / 20 chunks");
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("已处理 2 / 20 个分块");
+    expect(container.textContent).toContain("Processed 2 / 20 chunks");
   });
 
   it("wakes paused details after resume in the source controls without waiting for focus", async () => {
@@ -260,10 +260,10 @@ describe("live document details", () => {
       </>;
     }
     await act(async () => root.render(provider(<SourceControls />)));
-    expect(container.textContent).toContain("已暂停");
+    expect(container.textContent).toContain("Paused");
     await act(async () => container.querySelector("button")!.click());
-    expect(container.textContent).toContain("等待抽取");
-    expect(container.textContent).not.toContain("已暂停");
+    expect(container.textContent).toContain("Waiting to extract");
+    expect(container.textContent).not.toContain("Paused");
   });
 
   it("keeps the last snapshot on a transient poll failure and recovers on the next poll", async () => {
@@ -273,9 +273,9 @@ describe("live document details", () => {
       .mockResolvedValue({ ...base, processed_chunks: 16 });
     await render();
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("已处理 8 / 20 个分块");
+    expect(container.textContent).toContain("Processed 8 / 20 chunks");
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("已处理 16 / 20 个分块");
+    expect(container.textContent).toContain("Processed 16 / 20 chunks");
   });
 
   it("does not overlap polls while the document request is still pending", async () => {
@@ -287,11 +287,11 @@ describe("live document details", () => {
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
     await act(async () => vi.advanceTimersByTimeAsync(12_000));
     expect(request).toHaveBeenCalledTimes(2);
-    expect(container.textContent).toContain("已处理 8 / 20 个分块");
+    expect(container.textContent).toContain("Processed 8 / 20 chunks");
     await act(async () => release({ ...base, processed_chunks: 12 }));
-    expect(container.textContent).toContain("已处理 12 / 20 个分块");
+    expect(container.textContent).toContain("Processed 12 / 20 chunks");
     await act(async () => vi.advanceTimersByTimeAsync(4_000));
-    expect(container.textContent).toContain("已处理 18 / 20 个分块");
+    expect(container.textContent).toContain("Processed 18 / 20 chunks");
   });
 
   it("suspends requests in a hidden tab and refreshes when visible again", async () => {
@@ -305,6 +305,6 @@ describe("live document details", () => {
     expect(request).toHaveBeenCalledTimes(1);
     hidden = false;
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
-    expect(container.textContent).toContain("已处理 17 / 20 个分块");
+    expect(container.textContent).toContain("Processed 17 / 20 chunks");
   });
 });

@@ -259,8 +259,8 @@ function remarkCitationLinks(validNumbers: ReadonlySet<string>) {
 }
 
 /**
- * 知识库与模型输出常把百分号写成 `5.2%`，而 TeX 会把裸 `%` 当作注释起点。
- * 在 rehype-katex 消费数学 HAST 前补全转义，避免改写普通 Markdown、URL 或代码块。
+ * Model output often uses literal percent signs (`5.2%`); TeX treats bare `%` as comments.
+ * Escape percents in math HAST before rehype-katex without touching normal Markdown, URLs, or code.
  */
 function rehypeMathLiteralPercent() {
   return (tree: HastNode) => {
@@ -421,12 +421,12 @@ export const MarkdownContent = React.memo(function MarkdownContent({
 });
 
 /**
- * 大文档分块渲染：把整份内容切成若干块，每块独立 `MarkdownContent`，块容器加
- * `content-visibility:auto`（见 globals.css `.md-block`），让浏览器跳过屏幕外块的
- * 布局/绘制。解析与 DOM 都摊成块，避免一次性渲染超大文档导致的卡顿/冻结。
+ * Chunked rendering for large documents: split content into blocks, each wrapped in
+ * `MarkdownContent` with `content-visibility:auto` on `.md-block` (see globals.css) so
+ * off-screen blocks skip layout/paint. Spreads parsing and DOM work across chunks.
  *
- * 仅用于「解析内容」这类无引用（citations）的长文本；答案流仍走 `MarkdownContent`。
- * 内容较短时（单块）直接渲染，不引入额外包裹。
+ * For long citation-free text (e.g. parsed content). Streaming answers still use `MarkdownContent`.
+ * Single-chunk content renders without extra wrappers.
  */
 export const ChunkedMarkdown = React.memo(function ChunkedMarkdown({
   content,
@@ -440,7 +440,7 @@ export const ChunkedMarkdown = React.memo(function ChunkedMarkdown({
   return (
     <>
       {blocks.map((block, index) => (
-        // 索引作 key 安全：blocks 由 content 纯函数派生，同一 content 顺序稳定。
+        // Index keys are safe: blocks are derived deterministically from content.
         <div key={index} className="md-block">
           <MarkdownContent content={block} />
         </div>
@@ -450,11 +450,11 @@ export const ChunkedMarkdown = React.memo(function ChunkedMarkdown({
 });
 
 /**
- * 大文档原始文本分块渲染：与 `ChunkedMarkdown` 同一套切块 + `.md-block` 策略，
- * 但不走 Markdown 解析，块内为纯文本 `<pre>`。用于详情面板「原始 Markdown」
- * 模式，避免单块超长 `pre-wrap` 在面板拖宽时全量换行重排。
+ * Chunked raw text: same splitting and `.md-block` strategy as `ChunkedMarkdown` but
+ * renders plain `<pre>` without Markdown. Used for the detail panel raw Markdown view to
+ * avoid reflowing an entire huge `pre-wrap` block when the panel resizes.
  *
- * 短文本（单块）直接渲染，不引入额外包裹；答案流 / 预览模式不受影响。
+ * Short single-chunk text renders directly; streaming and preview modes are unchanged.
  */
 export const ChunkedRawText = React.memo(function ChunkedRawText({
   content,
@@ -462,7 +462,7 @@ export const ChunkedRawText = React.memo(function ChunkedRawText({
   content: string;
 }) {
   const blocks = React.useMemo(() => splitMarkdownBlocks(content), [content]);
-  // 与改前 TextBody raw 的 `<pre>` 字号/换行一致；m-0 避免多块相邻时浏览器默认 pre 外边距叠出缝隙。
+  // Match legacy TextBody raw `<pre>` sizing; m-0 avoids default pre margins between blocks.
   const textClassName =
     "m-0 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed";
 
@@ -472,7 +472,7 @@ export const ChunkedRawText = React.memo(function ChunkedRawText({
   return (
     <>
       {blocks.map((block, index) => (
-        // 索引作 key 安全：blocks 由 content 纯函数派生，同一 content 顺序稳定。
+        // Index keys are safe: blocks are derived deterministically from content.
         <div key={index} className="md-block">
           <pre className={textClassName}>{block}</pre>
         </div>

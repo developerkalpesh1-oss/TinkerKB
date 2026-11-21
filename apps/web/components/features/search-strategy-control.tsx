@@ -42,8 +42,8 @@ export function SearchStrategyControl({
   defaultValue: SearchStrategy;
   onValueChange: (value: SearchStrategy) => void;
   /**
-   * 后端 capabilities.search_strategies_disabled 直接透传;未传时全部可用。
-   * key 缺失即启用,存在即灰置 + Tooltip 展示 message。
+   * Pass through capabilities.search_strategies_disabled; when absent, all strategies enabled.
+   * Missing key = enabled; present key = disabled with tooltip message.
    */
   disabledMap?: SearchStrategyDisabledMap;
 }) {
@@ -81,8 +81,7 @@ export function SearchStrategyControl({
                 disabled={Boolean(disabledInfo)}
                 onSelect={(event) => {
                   if (disabledInfo) {
-                    // Radix 默认会关闭菜单;这里阻断以便 Tooltip 保持可见,
-                    // 且不触发无意义的 onValueChange。
+                    // Block Radix default close so the tooltip stays open without a spurious onValueChange.
                     event.preventDefault();
                     return;
                   }

@@ -50,11 +50,11 @@ describe("window layout", () => {
     });
 
     expect(readWindowSize(storage, { width: 1440, height: 900 })).toEqual({
-      width: 1408,
-      height: 868,
+      width: 1412,
+      height: 872,
     });
     expect(clampWindowSize({ width: 100, height: 100 }, { width: 1440, height: 900 }))
-      .toEqual({ width: 900, height: 560 });
+      .toEqual({ width: 880, height: 540 });
   });
 
   it("survives blocked storage", () => {
@@ -69,8 +69,8 @@ describe("window layout", () => {
 
     expect(readWindowMode(blocked)).toBe(DEFAULT_WINDOW_MODE);
     expect(readWindowSize(blocked, { width: 1280, height: 800 })).toEqual({
-      width: 1248,
-      height: 768,
+      width: 1252,
+      height: 772,
     });
   });
 });

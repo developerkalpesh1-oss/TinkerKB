@@ -49,12 +49,12 @@ export function UploadZone({
     setBusy(true);
     let ok = 0;
     for (const file of Array.from(files)) {
-      // 客户端先行拦截：不支持的扩展名即时提示，省一次往返
+      // Client-side guard: reject unsupported extensions immediately
       if (allowedExts && allowedExts.length > 0 && !allowedExts.includes(extOf(file.name))) {
         toast.error(t("unsupportedType", { name: file.name }));
         continue;
       }
-      // 客户端先行拦截：超过单文件上限即时提示，避免超大文件白传后被服务端拒绝
+      // Client-side guard: reject oversize files before upload
       if (file.size > maxMb * 1024 * 1024) {
         toast.error(t("fileTooLarge", { name: file.name, maxMb }));
         continue;
@@ -62,7 +62,7 @@ export function UploadZone({
       try {
         const idx = ok + 1;
         setProgress({ name: file.name, pct: 0, idx, total: files.length });
-        // 删除清理期间的文档会直接排队显示为“待处理”，上传请求本身不再等待。
+        // During deletion cleanup, documents queue as pending; upload does not wait on the request.
         const { document: doc } = await api.uploadDocumentWithProgress(
           sourceId,
           file,

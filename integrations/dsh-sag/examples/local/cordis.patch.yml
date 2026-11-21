@@ -6,4 +6,4 @@
         envFile: ./sag.env
         namespaces:
           - id: product-docs
-            label: 产品文档
+            label: Product docs

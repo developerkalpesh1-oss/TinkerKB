@@ -65,7 +65,7 @@ describe('runtime protocol', () => {
       jsonrpc: '2.0',
       id: 3,
       method: 'search',
-      params: { query: '上传限制', namespaces: ['product-docs'], mode: 'fast', limit: 8 },
-    })).toBe('{"jsonrpc":"2.0","id":3,"method":"search","params":{"query":"上传限制","namespaces":["product-docs"],"mode":"fast","limit":8}}\n')
+      params: { query: 'upload limit', namespaces: ['product-docs'], mode: 'fast', limit: 8 },
+    })).toBe('{"jsonrpc":"2.0","id":3,"method":"search","params":{"query":"upload limit","namespaces":["product-docs"],"mode":"fast","limit":8}}\n')
   })
 })

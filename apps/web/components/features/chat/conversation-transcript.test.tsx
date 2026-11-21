@@ -32,7 +32,7 @@ describe("conversation source scope", () => {
   it("shows accessible source tags inside the question bubble during streaming and history", async () => {
     const messages: ConversationTranscriptMessage[] = [
       { id: "user", role: "user", content: "Question", sourceScope: [
-        { id: "source-1", name: "資料庫" }, { id: "source-2", name: "A very long source name" },
+        { id: "source-1", name: "Database" }, { id: "source-2", name: "A very long source name" },
       ] },
       { id: "assistant", role: "assistant", content: "" },
     ];
@@ -41,16 +41,16 @@ describe("conversation source scope", () => {
     />));
     const badges = container.querySelector('[role="list"][aria-label="Selected sources for this question"]')!;
     expect([...badges.querySelectorAll('[role="listitem"]')].map((item) => item.textContent)).toEqual([
-      "@資料庫", "@A very long source name",
+      "@Database", "@A very long source name",
     ]);
     expect(badges.getAttribute("title")).toContain("Selected search scope");
     expect(badges.querySelectorAll('[role="listitem"]')[1].getAttribute("title")).toBe("A very long source name");
     const bubble = badges.closest("div")!;
     expect(bubble.classList.contains("bg-primary")).toBe(true);
-    expect(bubble.textContent).toBe("@資料庫@A very long source name Question");
+    expect(bubble.textContent).toBe("@Database@A very long source name Question");
 
     await act(async () => root.render(<ConversationTranscript messages={messages} />));
-    expect(container.querySelector('[role="listitem"]')?.textContent).toBe("@資料庫");
+    expect(container.querySelector('[role="listitem"]')?.textContent).toBe("@Database");
   });
 
   it("leaves default and legacy questions free of scope labels", async () => {

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -20,8 +20,8 @@ import {
 function render(state: DesktopUpdateState) {
   return renderToStaticMarkup(
     <NextIntlClientProvider
-      locale="zh-CN"
-      timeZone="Asia/Shanghai"
+      locale="en-US"
+      timeZone="UTC"
       messages={messages}
     >
       <TooltipProvider>
@@ -63,13 +63,13 @@ describe("desktop update indicator", () => {
   it("renders persistent progress while an update downloads", () => {
     const html = render({ status: "downloading", version: "1.7.0", percent: 42.4 });
 
-    expect(html).toContain("正在下载更新 42%");
+    expect(html).toContain("Downloading update 42%");
   });
 
   it("offers restart installation after the update is downloaded", () => {
     const html = render({ status: "downloaded", version: "1.7.0" });
 
-    expect(html).toContain("重启以更新 1.7.0");
+    expect(html).toContain("Restart to update to 1.7.0");
     expect(html).toContain("button");
   });
 
@@ -83,16 +83,16 @@ describe("desktop update indicator", () => {
 describe("manual update actions", () => {
   it("offers a download action before any installation", () => {
     const html = render({ status: "available", version: "2.0.0" });
-    expect(html).toContain("下载更新 2.0.0");
+    expect(html).toContain("Download update 2.0.0");
     expect(html).not.toContain('aria-disabled="true"');
   });
   it("keeps failed downloads actionable for retry", () => {
     const html = render({ status: "error", operation: "download", version: "2.0.0", message: "offline" });
-    expect(html).toContain("重试下载 2.0.0");
+    expect(html).toContain("Retry download 2.0.0");
   });
   it("keeps failed installation actionable for explicit retry", () => {
     const html = render({ status: "error", operation: "install", version: "2.0.0", message: "failed" });
-    expect(html).toContain("重试安装 2.0.0");
+    expect(html).toContain("Retry installation 2.0.0");
   });
 });
 
@@ -113,7 +113,7 @@ it("only calls the version-bound download and installation actions on separate c
   const root = createRoot(container);
   try {
     await act(async () => root.render(
-      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={messages}>
+      <NextIntlClientProvider locale="en-US" timeZone="UTC" messages={messages}>
         <TooltipProvider><SidebarProvider><DesktopUpdateIndicator /></SidebarProvider></TooltipProvider>
       </NextIntlClientProvider>,
     ));

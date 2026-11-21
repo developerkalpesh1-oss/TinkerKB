@@ -133,7 +133,7 @@ test("editing a target while local shutdown waits cannot open its superseded end
   await entered;
   const updated = store.save({ id: nas.id, name: "NAS", webUrl: "https://new.example/app/sag", deployment: "fnos" });
   release();
-  await assert.rejects(pending, /连接已更改/);
+  await assert.rejects(pending, /Connection changed/);
   assert.equal(controller.active, undefined);
   assert.equal(store.read().profiles.find(profile => profile.id === nas.id)?.partition, updated.partition);
 });

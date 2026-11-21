@@ -12,4 +12,3 @@ artifacts/
 docs/*
 !docs/releasing.md
 !docs/usage.md
-!docs/usage.zh.md

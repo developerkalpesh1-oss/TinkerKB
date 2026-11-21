@@ -1,5 +1,5 @@
-// 轻量令牌存储：cookie（供中间件路由守卫）+ 本地读取（供 API 客户端加 Bearer 头）。
-// MVP 方案；生产可升级为 httpOnly cookie + route handler 代理。
+// Lightweight token storage: cookie for middleware routing plus local read for API Bearer headers.
+// MVP approach; production can move to httpOnly cookies with a route-handler proxy.
 import { tokenCookieName } from "@/lib/auth-cookie";
 
 function tokenKey(): string {
@@ -8,7 +8,7 @@ function tokenKey(): string {
 
 export function setToken(token: string) {
   if (typeof document === "undefined") return;
-  // 7 天，SameSite=Lax
+  // 7 days, SameSite=Lax
   document.cookie = `${tokenKey()}=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
 }
 

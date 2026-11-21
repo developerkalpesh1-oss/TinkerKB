@@ -54,7 +54,7 @@ export function sagDeleteApprovalGate(
   next: () => Promise<PreToolDecision>,
 ): Promise<PreToolDecision> {
   if (exec.name !== 'sag_delete_document') return next()
-  return Promise.resolve({ kind: 'ask', reason: '删除 SAG 文档后无法恢复' })
+  return Promise.resolve({ kind: 'ask', reason: 'Deleted SAG documents cannot be restored' })
 }
 
 /** Build local SAG document inspection, reprocessing, and deletion tools. */
@@ -124,7 +124,7 @@ export function createDocumentTools(manager: ConnectionManager, config: Resolved
           return documentJobValue(job, sourceId, args.document_id)
         } catch (error) {
           if (error instanceof SagApiError && error.code === 'document_restart_required') {
-            localInputError('请在 SAG 页面确认重新处理后重试')
+            localInputError('Confirm reprocessing in the SAG UI, then try again')
           }
           throw error
         }

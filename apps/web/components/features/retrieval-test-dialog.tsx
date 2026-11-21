@@ -467,7 +467,7 @@ function StatsPill({ stats }: { stats: Record<string, unknown> }) {
   if (relevant != null) parts.push(`rel=${relevant}`);
   const engineTimings = pickTimings(stats, "engine_timings");
   const topSteps = engineTimings
-    .filter(([key]) => !/\.total$/.test(key)) // total 已经在 pill 里
+    .filter(([key]) => !/\.total$/.test(key)) // total already shown in the pill
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
   if (parts.length === 0 && topSteps.length === 0) return null;

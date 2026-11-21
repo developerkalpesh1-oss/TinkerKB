@@ -43,13 +43,13 @@ describe("source id copy", () => {
   it("renders a localized, accessible control with the complete id available", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider
-        locale="zh-CN"
+        locale="en-US"
         messages={{
           Knowledge: {
-            sourceId: "信源 ID",
-            copySourceId: "复制信源 ID",
-            sourceIdCopied: "信源 ID 已复制",
-            sourceIdCopyFailed: "信源 ID 复制失败",
+            sourceId: "Source ID",
+            copySourceId: "Copy source ID",
+            sourceIdCopied: "Source ID copied",
+            sourceIdCopyFailed: "Failed to copy source ID",
           },
         }}
       >
@@ -57,9 +57,9 @@ describe("source id copy", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain("信源 ID");
+    expect(html).toContain("Source ID");
     expect(html).toContain("3fe9533639544615bc732d8d7a8f648e");
-    expect(html).toContain('aria-label="复制信源 ID"');
+    expect(html).toContain('aria-label="Copy source ID"');
     expect(html).toContain('title="3fe9533639544615bc732d8d7a8f648e"');
   });
 });

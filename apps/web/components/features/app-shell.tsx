@@ -26,6 +26,7 @@ import {
 import { DEFAULT_AGENT_AVATAR, DEFAULT_AGENT_NAME } from "@/lib/branding";
 import type { ConversationTransport } from "@/lib/conversation-runtime";
 import {
+  downloadDiagnostics,
   getDiagnosticsStore,
   type DiagEntry,
   type DiagExport,
@@ -68,7 +69,17 @@ import {
   type WindowMode,
   type WindowSize,
 } from "@/lib/window-layout";
-import { useDiagnostics } from "@/hooks/use-diagnostics";
+import {
+  clearSessionQueryCache,
+  invalidateSessionQuery,
+  invalidateSessionQueries,
+  querySession,
+} from "@/lib/session-query-cache";
+import { invalidateSourceDetailCache } from "@/lib/source-detail-session-cache";
+import {
+  invalidateSourcesCache,
+  loadSourcesSession,
+} from "@/lib/sources-session-cache";
 import { AppSidebar } from "@/components/features/app-sidebar";
 import { ConversationProvider } from "@/components/features/chat/conversation-provider";
 import {
@@ -86,7 +97,6 @@ import { OctxExportTaskCenter } from "@/components/features/octx-export-task-cen
 import { OctxImportDecisionDialog } from "@/components/features/octx-import-decision-dialog";
 import { OctxImportProvider } from "@/components/features/octx-import-provider";
 import { OctxImportTaskCenter } from "@/components/features/octx-import-task-center";
-import { PetWithPreference } from "@/components/features/pet";
 import { PetHeadAvatar } from "@/components/features/pet-head-avatar";
 import { QuickModelSetupDialog } from "@/components/features/quick-model-setup-dialog";
 import { SearchProvider } from "@/components/features/search/search-provider";
@@ -111,6 +121,14 @@ const KnowledgeUniverse = dynamic(
   { ssr: false },
 );
 
+const PetWithPreference = dynamic(
+  () =>
+    import("@/components/features/pet").then((module) => ({
+      default: module.PetWithPreference,
+    })),
+  { ssr: false },
+);
+
 export type { AppMode } from "@/lib/app-initialization";
 
 const WINDOW_SCALING_ENABLED = resolveWindowScalingEnabled(
@@ -123,8 +141,16 @@ function currentViewportSize(): WindowSize {
 
 const CONVERSATION_TRANSPORT: ConversationTransport = {
   createThread: ({ agentId, title, signal }) => api.createThread(agentId, title, signal),
-  listMessages: ({ agentId, threadId, cursor, signal }) =>
-    api.listMessages(agentId, threadId, { limit: 40, cursor, signal }),
+  listMessages: ({ agentId, threadId, cursor, signal }) => {
+    if (cursor) {
+      return api.listMessages(agentId, threadId, { limit: 40, cursor, signal });
+    }
+    return querySession(
+      `messages:${agentId}:${threadId}`,
+      () => api.listMessages(agentId, threadId, { limit: 40, signal }),
+      45_000,
+    );
+  },
   stream: ({
     agentId,
     threadId,
@@ -157,7 +183,7 @@ const CONVERSATION_TRANSPORT: ConversationTransport = {
         web_enabled: webEnabled,
       },
       (event) => {
-        // 只记录关键事件，跳过高频 message.delta
+        // Log only key events; skip high-frequency message.delta
         const keyEvents = new Set([
           "run.started",
           "run.completed",
@@ -217,9 +243,9 @@ const CONVERSATION_TRANSPORT: ConversationTransport = {
 interface AppCtx {
   user: User | null;
   capabilities: Capabilities | null;
-  /** 默认 agent（客户端主对话入口） */
+  /** Default agent (main client chat entry). */
   agent: Agent | null;
-  /** 可编排的桌面角色，与业务 Agent 分离。 */
+  /** Orchestrated desktop character, separate from business agents. */
   petAgent: PetAgent | null;
   replaceAgent: (agent: Agent) => void;
   threads: Thread[];
@@ -234,6 +260,7 @@ interface AppCtx {
   toggleWindowMode: () => void;
   appMode: AppMode;
   workspaceSection: WorkspaceSection;
+  sidebarOpen: boolean;
   enterExploreMode: (section?: WorkspaceSection) => void;
   exitExploreMode: () => void;
   openSettings: (tab?: SettingsTab, section?: string) => void;
@@ -242,7 +269,6 @@ interface AppCtx {
   timezone: string;
   updateTimezone: (timezone: string) => Promise<void>;
   diagnostics: {
-    entries: DiagEntry[];
     record: (type: DiagEntry["type"], data?: Record<string, unknown>) => void;
     clear: () => void;
     exportLogs: () => DiagExport;
@@ -268,6 +294,7 @@ const AppContext = React.createContext<AppCtx>({
   toggleWindowMode: () => {},
   appMode: APP_INITIALIZATION_DEFAULTS.appMode,
   workspaceSection: APP_INITIALIZATION_DEFAULTS.workspaceSection,
+  sidebarOpen: true,
   enterExploreMode: () => {},
   exitExploreMode: () => {},
   openSettings: () => {},
@@ -276,7 +303,6 @@ const AppContext = React.createContext<AppCtx>({
   timezone: DEFAULT_TIME_ZONE,
   updateTimezone: async () => {},
   diagnostics: {
-    entries: [],
     record: () => {},
     clear: () => {},
     exportLogs: () => ({ version: 1 as const, exported_at: "", environment: { app: "web" as const, user_agent: "", language: "", timezone: "" }, model_config: null, capabilities: null, entries: [] }),
@@ -355,11 +381,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = React.useState(true);
   const [quickSetupOpen, setQuickSetupOpen] = React.useState(false);
   const [timezone, setTimezone] = React.useState(DEFAULT_TIME_ZONE);
-  const diag = useDiagnostics();
-  // `diag.record` is referentially stable (bound to the singleton store), unlike
-  // `diag` itself which changes whenever a new entry is recorded. Depend on the
-  // stable function so the bootstrap effect below doesn't re-run on every log.
-  const recordDiag = diag.record;
+  // Subscribe only through DiagnosticsSettings — logging must not re-render the shell.
+  const diagnosticsStore = React.useMemo(() => getDiagnosticsStore(), []);
+  const recordDiag = React.useCallback(
+    (type: DiagEntry["type"], data?: Record<string, unknown>) => {
+      diagnosticsStore.record(type, data ?? {});
+    },
+    [diagnosticsStore],
+  );
   const sidebarOpenRef = React.useRef(true);
   const restoreSidebarOpenRef = React.useRef<boolean | null>(null);
   const threadLimitRef = React.useRef(SIDEBAR_THREADS_PAGE_SIZE);
@@ -372,7 +401,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
   currentThemeRef.current = resolveThemePreference(theme, resolvedTheme);
 
-  // 首屏恢复模式、工作区，以及 Web 构建允许时的模拟窗口偏好。
+  // Restore mode, workspace, and simulated window prefs on first paint (when web scaling is enabled).
   React.useEffect(() => {
     const initial = readInitialAppState(window.localStorage);
     setAppMode(initial.mode);
@@ -554,7 +583,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const refreshCapabilities = React.useCallback(async () => {
     try {
-      const next = await api.capabilities();
+      invalidateSessionQuery("capabilities");
+      const next = await querySession("capabilities", () => api.capabilities(), 30_000);
       setCapabilities(next);
       setTimezone(next.timezone || DEFAULT_TIME_ZONE);
     } catch {
@@ -593,6 +623,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [agent, loadThreadLimit]);
 
+  // Chat activity used to refetch the sidebar after every turn, forcing a global
+  // AppContext re-render mid-navigation. Coalesce those refreshes.
+  const activityRefreshTimerRef = React.useRef<number | null>(null);
+  const scheduleThreadRefresh = React.useCallback(() => {
+    invalidateSessionQueries("messages");
+    if (activityRefreshTimerRef.current !== null) {
+      window.clearTimeout(activityRefreshTimerRef.current);
+    }
+    activityRefreshTimerRef.current = window.setTimeout(() => {
+      activityRefreshTimerRef.current = null;
+      void refreshThreads();
+    }, 2_500);
+  }, [refreshThreads]);
+
+  React.useEffect(() => {
+    return () => {
+      if (activityRefreshTimerRef.current !== null) {
+        window.clearTimeout(activityRefreshTimerRef.current);
+      }
+    };
+  }, []);
+
   const loadMoreThreads = React.useCallback(async () => {
     if (!agent || loadingMoreThreadsRef.current) return;
     const previousLimit = threadLimitRef.current;
@@ -627,11 +679,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         return;
       }
       try {
+        // Warm sources alongside auth so Knowledge/Search/Chat avoid a second waterfall.
+        const sourcesWarm = loadSourcesSession().catch(() => null);
         const [u, c, a, setup] = await Promise.all([
-          api.me(),
-          api.capabilities(),
-          api.getDefaultAgent(),
-          api.modelSetupStatus().catch(() => null),
+          querySession("auth:me", () => api.me(), 60_000),
+          querySession("capabilities", () => api.capabilities(), 30_000),
+          querySession("agents:default", () => api.getDefaultAgent(), 60_000),
+          querySession(
+            "model-setup",
+            () => api.modelSetupStatus().catch(() => null),
+            30_000,
+          ),
         ]);
         if (!alive) return;
         setUser(u);
@@ -658,8 +716,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             max_upload_mb: c.max_upload_mb,
           },
         });
+        // Reveal the shell as soon as identity + agent are ready; threads/sources finish in background.
+        setLoading(false);
         threadLimitRef.current = SIDEBAR_THREADS_PAGE_SIZE;
-        loadThreadLimit(a, SIDEBAR_THREADS_PAGE_SIZE).catch(() => {});
+        void Promise.all([
+          loadThreadLimit(a, SIDEBAR_THREADS_PAGE_SIZE).catch(() => {}),
+          sourcesWarm,
+        ]);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
           clearToken();
@@ -676,7 +739,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [loadThreadLimit, router, recordDiag]);
 
-  // 快捷键直接进入探索模式，并打开对应的紧凑工作区。
+  // Shortcuts jump into explore mode and the matching compact workspace.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -694,11 +757,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const logout = React.useCallback(() => {
     clearToken();
+    clearSessionQueryCache();
+    invalidateSourcesCache();
+    invalidateSourceDetailCache();
     router.replace("/login");
   }, [router]);
 
   const diagnosticsExportLogs = React.useCallback(() => {
-    return diag.exportLogs(
+    return diagnosticsStore.export(
       {
         app: typeof window !== "undefined" && window.sagDesktop?.isDesktop ? "desktop" : "web",
         user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
@@ -728,7 +794,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         max_upload_mb: capabilities?.max_upload_mb,
       },
     );
-  }, [diag, capabilities, timezone]);
+  }, [diagnosticsStore, capabilities, timezone]);
 
   const diagnosticsDownloadLogs = React.useCallback(async () => {
     // On desktop, pull the real runtime log files (frontend + backend Python
@@ -749,93 +815,133 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         // best-effort: fall back to an export without the on-disk logs
       }
     }
-    diag.downloadLogs(
-      {
-        app: typeof window !== "undefined" && window.sagDesktop?.isDesktop ? "desktop" : "web",
-        user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
-        language: capabilities?.language ?? "zh",
-        timezone: timezone,
-      },
-      capabilities
-        ? {
-            llm_provider: capabilities.llm_provider,
-            llm_model: capabilities.llm_model,
-            embedding_model: capabilities.embedding_model,
-            document_parser: capabilities.document_parser,
-            effective_document_parser: capabilities.effective_document_parser,
-            search_strategy: capabilities.search_strategy,
-            max_upload_mb: capabilities.max_upload_mb,
-            language: capabilities.language,
-            timezone: capabilities.timezone,
-          }
-        : null,
-      {
-        llm_configured: capabilities?.llm_configured,
-        llm_provider: capabilities?.llm_provider,
-        llm_model: capabilities?.llm_model,
-        embedding_model: capabilities?.embedding_model,
-        document_parser: capabilities?.document_parser,
-        search_strategy: capabilities?.search_strategy,
-        max_upload_mb: capabilities?.max_upload_mb,
-      },
-      desktopLogFiles,
+    downloadDiagnostics(
+      diagnosticsStore.export(
+        {
+          app: typeof window !== "undefined" && window.sagDesktop?.isDesktop ? "desktop" : "web",
+          user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+          language: capabilities?.language ?? "zh",
+          timezone: timezone,
+        },
+        capabilities
+          ? {
+              llm_provider: capabilities.llm_provider,
+              llm_model: capabilities.llm_model,
+              embedding_model: capabilities.embedding_model,
+              document_parser: capabilities.document_parser,
+              effective_document_parser: capabilities.effective_document_parser,
+              search_strategy: capabilities.search_strategy,
+              max_upload_mb: capabilities.max_upload_mb,
+              language: capabilities.language,
+              timezone: capabilities.timezone,
+            }
+          : null,
+        {
+          llm_configured: capabilities?.llm_configured,
+          llm_provider: capabilities?.llm_provider,
+          llm_model: capabilities?.llm_model,
+          embedding_model: capabilities?.embedding_model,
+          document_parser: capabilities?.document_parser,
+          search_strategy: capabilities?.search_strategy,
+          max_upload_mb: capabilities?.max_upload_mb,
+        },
+        desktopLogFiles,
+      ),
     );
-  }, [diag, capabilities, timezone]);
+  }, [diagnosticsStore, capabilities, timezone]);
+
+  const diagnosticsApi = React.useMemo(
+    () => ({
+      record: recordDiag,
+      clear: () => diagnosticsStore.clear(),
+      exportLogs: diagnosticsExportLogs,
+      downloadLogs: diagnosticsDownloadLogs,
+    }),
+    [recordDiag, diagnosticsStore, diagnosticsExportLogs, diagnosticsDownloadLogs],
+  );
+
+  const searchDisabledMap = React.useMemo(
+    () => getSearchStrategiesDisabled(capabilities, searchStrategies("unsupportedBackend")),
+    [capabilities, searchStrategies],
+  );
+
+  const appContextValue = React.useMemo<AppCtx>(
+    () => ({
+      user,
+      capabilities,
+      agent,
+      petAgent,
+      replaceAgent: setAgent,
+      threads,
+      hasMoreThreads,
+      threadsExpanded,
+      loadingMoreThreads,
+      refreshThreads,
+      loadMoreThreads,
+      collapseThreads,
+      windowScalingEnabled: WINDOW_SCALING_ENABLED,
+      windowMode,
+      toggleWindowMode,
+      appMode,
+      workspaceSection,
+      sidebarOpen,
+      enterExploreMode,
+      exitExploreMode,
+      openSettings,
+      logout,
+      refreshCapabilities,
+      timezone,
+      updateTimezone,
+      diagnostics: diagnosticsApi,
+    }),
+    [
+      user,
+      capabilities,
+      agent,
+      petAgent,
+      threads,
+      hasMoreThreads,
+      threadsExpanded,
+      loadingMoreThreads,
+      refreshThreads,
+      loadMoreThreads,
+      collapseThreads,
+      windowMode,
+      toggleWindowMode,
+      appMode,
+      workspaceSection,
+      sidebarOpen,
+      enterExploreMode,
+      exitExploreMode,
+      openSettings,
+      logout,
+      refreshCapabilities,
+      timezone,
+      updateTimezone,
+      diagnosticsApi,
+    ],
+  );
 
   if (loading) return <FullLoader />;
   if (!user || !agent) return null;
 
   return (
-    <AppContext.Provider
-      value={{
-        user,
-        capabilities,
-        agent,
-        petAgent,
-        replaceAgent: setAgent,
-        threads,
-        hasMoreThreads,
-        threadsExpanded,
-        loadingMoreThreads,
-        refreshThreads,
-        loadMoreThreads,
-        collapseThreads,
-        windowScalingEnabled: WINDOW_SCALING_ENABLED,
-        windowMode,
-        toggleWindowMode,
-        appMode,
-        workspaceSection,
-        enterExploreMode,
-        exitExploreMode,
-        openSettings,
-        logout,
-        refreshCapabilities,
-        timezone,
-        updateTimezone,
-        diagnostics: {
-          entries: diag.entries,
-          record: diag.record,
-          clear: diag.clear,
-          exportLogs: diagnosticsExportLogs,
-          downloadLogs: diagnosticsDownloadLogs,
-        },
-      }}
-    >
+    <AppContext.Provider value={appContextValue}>
       <OctxExportProvider>
+        <KnowledgeProvider>
         <SearchProvider
           defaultStrategy={
             isSearchStrategy(capabilities?.search_strategy)
               ? capabilities.search_strategy
               : DEFAULT_SEARCH_STRATEGY
           }
-          disabledMap={getSearchStrategiesDisabled(capabilities, searchStrategies("unsupportedBackend"))}
+          disabledMap={searchDisabledMap}
         >
-          <KnowledgeProvider>
           <OctxImportProvider>
           <ConversationProvider
             agentId={agent.id}
             transport={CONVERSATION_TRANSPORT}
-            onActivity={refreshThreads}
+            onActivity={scheduleThreadRefresh}
             onUniverseActivation={dispatchUniverseActivation}
           >
             <QuickModelSetupDialog
@@ -845,6 +951,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 if (!nextOpen) dismissQuickModelSetup(window.localStorage);
               }}
               onConfigured={(nextCapabilities) => {
+                invalidateSessionQuery("capabilities");
                 setCapabilities(nextCapabilities);
                 setTimezone(nextCapabilities.timezone || DEFAULT_TIME_ZONE);
                 setQuickSetupOpen(false);
@@ -853,16 +960,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <DetailPanelProvider>
               <div
                 className={cn(
-                  // grid-cols-[minmax(0,1fr)]：非-windowed 分支下 grid 项默认 min-width:auto
-                  // 会读子内容的 min-content 撑破 track——PDF 解析出的宽 markdown 就会让
-                  // motion.div 撑到 2198px，右侧内容漂出 SAG 窗口（devtools 实测）。
-                  // minmax(0, 1fr) 显式把 track 最小值钳到 0，等价于给 grid 项加 min-w-0。
-                  "bg-space-field relative grid h-svh min-h-0 grid-cols-[minmax(0,1fr)] overflow-hidden",
-                  windowed && "place-items-center p-4",
+                  // grid-cols-[minmax(0,1fr)]: non-windowed grid items default to min-width:auto,
+                  // reading child min-content and blowing the track — wide PDF markdown can push
+                  // motion.div past the window (devtools repro). minmax(0,1fr) clamps the track to 0 (like min-w-0).
+                  "bg-space-field relative grid h-dvh min-h-0 grid-cols-[minmax(0,1fr)] overflow-hidden",
+                  windowed && "place-items-center p-3",
                 )}
               >
                 <SpaceBackdrop variant={appMode === "explore" ? "universe" : "shell"} />
-                <KnowledgeUniverse interactive={appMode === "explore"} />
+                {appMode === "explore" && (
+                  <KnowledgeUniverse interactive />
+                )}
                 {appMode === "explore" && (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.92, y: -4 }}
@@ -913,24 +1021,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   style={
                     windowed
                       ? { width: windowSize.width, height: windowSize.height }
-                      : { width: "100%", height: "100svh" }
+                      : { width: "100%", height: "100dvh" }
                   }
                   aria-hidden={appMode !== "normal"}
                   className={cn(
                     "relative z-10",
                     appMode !== "normal" && "invisible pointer-events-none",
                     windowed
-                      ? "max-h-[calc(100svh-2rem)] max-w-[calc(100vw-2rem)] transform-gpu overflow-hidden rounded-xl border bg-background shadow-lift"
-                      : "min-h-svh",
+                      ? "max-h-[calc(100dvh-1.75rem)] max-w-[calc(100vw-1.75rem)] transform-gpu overflow-hidden rounded-2xl border border-border/80 bg-background shadow-lift"
+                      : "min-h-dvh",
                   )}
                 >
                   <SidebarProvider
                     open={sidebarOpen}
                     onOpenChange={setSidebarOpen}
-                    className={cn(windowed ? "h-full min-h-full" : "h-svh min-h-svh")}
+                    className={cn(windowed ? "h-full min-h-full" : "h-dvh min-h-dvh")}
                   >
                     <AppSidebar contained={windowed} />
-                    <SidebarInset className="min-w-0 overflow-hidden">
+                    <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
                       <SiteHeader />
                       <ContentArea>{children}</ContentArea>
                     </SidebarInset>
@@ -956,8 +1064,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <OctxImportDecisionDialog />
           <OctxImportTaskCenter />
           </OctxImportProvider>
-          </KnowledgeProvider>
         </SearchProvider>
+        </KnowledgeProvider>
         <OctxExportDecisionDialog />
         <OctxExportTaskCenter />
       </OctxExportProvider>
@@ -965,7 +1073,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** 内容区：官方 Resizable 组合——主区 + 可拖宽详情栏（宽度经 autoSaveId 持久化）。 */
+/** Content area: official Resizable group — main pane + draggable detail rail (width persisted via autoSaveId). */
 function ContentArea({ children }: { children: React.ReactNode }) {
   const { target, maximized, panelRef } = useDetailPanel();
   const lg = useIsLgUp();
@@ -977,8 +1085,8 @@ function ContentArea({ children }: { children: React.ReactNode }) {
     <>
       <ResizablePanelGroup
         direction="horizontal"
-        // min-w-0 + overflow-hidden：flex 子项默认 min-width:auto 会让 Panel 内容宽度
-        // 决定 group 宽度，导致解析内容超长时把整个右侧面板撑到窗口外面（图 5 现象）。
+        // min-w-0 + overflow-hidden: flex children default to min-width:auto, letting panel content
+        // set group width and pushing the right rail outside the window when parsed content is very wide (issue 5).
         className="min-h-0 min-w-0 flex-1 overflow-hidden"
         autoSaveId="sag:detail"
       >

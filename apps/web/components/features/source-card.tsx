@@ -40,10 +40,10 @@ export function SourceCard({ source, onChanged }: { source: Source; onChanged?: 
   );
 
   return (
-    <div className="group/source relative flex h-full min-w-0 flex-col rounded-lg border bg-card p-5 shadow-soft transition-all duration-150 ease-smooth hover:border-foreground/15 hover:shadow-lift">
+    <div className="group/source relative flex h-full min-w-0 flex-col rounded-2xl border border-[#E5E7EB] bg-card p-5 shadow-soft transition-all duration-200 ease-smooth hover:-translate-y-1 hover:border-primary/25 hover:shadow-lift dark:border-border">
       {!deletion.active && <Link
         href={`/knowledge/${source.id}`}
-        className="absolute inset-0 z-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={source.name}
       >
         <span className="sr-only">{source.name}</span>
@@ -51,7 +51,7 @@ export function SourceCard({ source, onChanged }: { source: Source; onChanged?: 
 
       <div className="pointer-events-none relative z-10 flex h-full min-w-0 flex-col">
         <div className="flex min-w-0 items-start justify-between gap-3 pr-28">
-          <h3 className="min-w-0 break-words font-display text-lg font-medium leading-tight text-foreground">
+          <h3 className="min-w-0 break-words font-display text-lg font-semibold leading-tight tracking-tight text-foreground">
             {source.name}
           </h3>
         </div>
@@ -63,17 +63,17 @@ export function SourceCard({ source, onChanged }: { source: Source; onChanged?: 
           className="pointer-events-auto mb-3"
         />
         <SourceDeletionStatus deletion={deletion} />
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-xs tabular-nums text-muted-foreground">
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E5E7EB] pt-3 text-xs tabular-nums text-muted-foreground dark:border-border">
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-            <FileText className="size-3.5 shrink-0" />
+            <FileText className="size-3.5 shrink-0 text-primary/70" />
             {t("documents", { count: source.document_count })}
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-            <Puzzle className="size-3.5 shrink-0" />
+            <Puzzle className="size-3.5 shrink-0 text-primary/70" />
             {t("chunks", { count: source.chunk_count })}
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-            <Network className="size-3.5 shrink-0" />
+            <Network className="size-3.5 shrink-0 text-primary/70" />
             {t("events", { count: source.event_count })}
           </span>
           <span className="ml-auto shrink-0 whitespace-nowrap">

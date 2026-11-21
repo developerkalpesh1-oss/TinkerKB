@@ -278,13 +278,13 @@ describe('assembled keyless plugin', () => {
     const plugin = ctx.plugin(DshSag, {
       mode: 'embedded',
       pythonCommand: 'python3', envFile: '/unused/fake.env', cwd: fakeRoot,
-      namespaces: [{ id: 'product-docs', label: '产品文档' }],
+      namespaces: [{ id: 'product-docs', label: 'Product docs' }],
     })
     await plugin
     try {
       const search = await ctx.tools.execute({
         callId: ToolCallId('search-1'), name: 'sag_search', signal: new AbortController().signal,
-        arguments: { query: 'DW-2412P30 上传限制' },
+        arguments: { query: 'DW-2412P30 upload limit' },
       })
       const evidenceRef = value<{ readonly evidences: readonly { readonly evidenceRef: string }[] }>(search).evidences[0]?.evidenceRef
       if (evidenceRef === undefined) throw new Error('fake embedded SAG returned no evidence')

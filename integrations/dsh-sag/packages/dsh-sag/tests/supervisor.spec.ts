@@ -40,7 +40,7 @@ function fakeRuntime(options: { health?: string; engineVersion?: string } = {}) 
 
 const config = {
   pythonCommand: 'python3', envFile: '/config/sag.env', cwd: '/runtime',
-  namespaces: [{ id: 'product-docs', label: '产品文档' }],
+  namespaces: [{ id: 'product-docs', label: 'Product docs' }],
   maxReadEngines: 2, maxResults: 8, maxSnippetChars: 400, maxReadChars: 20_000,
   shutdownGraceMs: 1_000, allowDegraded: false,
 }

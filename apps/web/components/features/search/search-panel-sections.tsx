@@ -32,7 +32,7 @@ import { DocStatusBadge } from "@/components/features/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
-/** 检索扫描动画：骨架行 1→N 铺开、随机高亮、清空、再来——「翻找数据」的具象化。 */
+/** Search scan animation: skeleton rows spread, random highlights, clear, repeat — visual "digging through data". */
 export function SearchScanning() {
   const t = useTranslations("Search");
   const [rows, setRows] = React.useState(1);
@@ -51,7 +51,7 @@ export function SearchScanning() {
   }, []);
   return (
     <div
-      className="flex flex-col gap-1.5 overflow-hidden rounded-lg border p-3"
+      className="flex flex-col gap-1.5 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-card/80 p-3 shadow-soft dark:border-border"
       role="status"
       aria-live="polite"
       aria-label={t("searching")}
@@ -61,9 +61,9 @@ export function SearchScanning() {
           key={i}
           aria-hidden="true"
           className={cn(
-            "h-8 rounded-md transition-[opacity,background-color,box-shadow] duration-300",
+            "h-8 rounded-xl transition-[opacity,background-color,box-shadow] duration-300",
             i < rows ? "opacity-100" : "opacity-25",
-            lit.has(i) ? "bg-primary/15 ring-1 ring-primary/25" : "bg-muted",
+            lit.has(i) ? "bg-[hsl(var(--tk-lavender))] ring-1 ring-primary/25 dark:bg-primary/15" : "bg-muted",
             "motion-reduce:bg-muted motion-reduce:opacity-100 motion-reduce:ring-0 motion-reduce:transition-none",
           )}
         />
@@ -74,7 +74,7 @@ export function SearchScanning() {
 }
 
 const ROW_CARD =
-  "group flex w-full items-start gap-3 rounded-lg border bg-card px-4 py-3 text-left shadow-soft outline-none transition-all hover:bg-muted/35 hover:shadow-lift focus-visible:ring-2 focus-visible:ring-ring";
+  "group flex w-full items-start gap-3 rounded-2xl border border-[#E5E7EB] bg-card px-4 py-3 text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:bg-secondary/30 hover:shadow-lift focus-visible:ring-2 focus-visible:ring-ring dark:border-border";
 const ACTIVITY_PAGE_SIZE = 6;
 
 function ActivityCard({
@@ -98,7 +98,7 @@ function ActivityCard({
   );
   const body = (
     <>
-      <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted/70 text-muted-foreground">
+      <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-[hsl(var(--tk-lavender))] text-primary dark:bg-muted/70 dark:text-muted-foreground">
         <Icon className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -191,7 +191,7 @@ export function ActivityTimeline({
     return (
       <div className="flex flex-col gap-2">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 rounded-lg" />
+          <Skeleton key={i} className="h-12 rounded-2xl" />
         ))}
       </div>
     );
@@ -213,10 +213,10 @@ export function ActivityTimeline({
   return (
     <div
       data-activity-list="recent"
-      className="overflow-hidden rounded-lg border border-border/70 bg-card/45"
+      className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-card/80 shadow-soft dark:border-border"
     >
       {visibleItems.map((item, index) => (
-        <div key={`${item.type}-${item.id}`} className={cn(index > 0 && "border-t border-border/60")}>
+        <div key={`${item.type}-${item.id}`} className={cn(index > 0 && "border-t border-[#E5E7EB] dark:border-border")}>
           <ActivityCard
             item={item}
             compact={compact}
@@ -226,7 +226,7 @@ export function ActivityTimeline({
         </div>
       ))}
       {remaining > 0 && (
-        <div className="border-t border-border/60 p-1.5">
+        <div className="border-t border-[#E5E7EB] p-1.5 dark:border-border">
           <button
             type="button"
             onClick={() =>
@@ -234,7 +234,7 @@ export function ActivityTimeline({
                 Math.min(current + ACTIVITY_PAGE_SIZE, orderedItems.length),
               )
             }
-            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-md text-xs text-muted-foreground outline-none transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-full text-xs text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t("moreActivityAria", { count: remaining })}
           >
             {t("viewMore")}
@@ -287,18 +287,18 @@ export function SearchHistoryList({
         <button
           type="button"
           onClick={() => setClearConfirmOpen(true)}
-          className="rounded px-1.5 py-1 text-xs text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-full px-2 py-1 text-xs text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("clearAll")}
         </button>
       </div>
-      <div className="overflow-hidden rounded-lg border border-border/70 bg-card/45">
+      <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-card/80 shadow-soft dark:border-border">
         {shownQueries.map((query, index) => (
           <div
             key={query}
             className={cn(
-              "group flex w-full items-center transition-colors hover:bg-muted/35 focus-within:bg-muted/35",
-              index > 0 && "border-t border-border/60",
+              "group flex w-full items-center transition-colors hover:bg-secondary/40 focus-within:bg-secondary/40",
+              index > 0 && "border-t border-[#E5E7EB] dark:border-border",
             )}
           >
             <button
@@ -309,7 +309,7 @@ export function SearchHistoryList({
                 compact ? "px-3 py-2.5" : "px-4 py-3",
               )}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted/70 text-muted-foreground">
+              <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-[hsl(var(--tk-lavender))] text-primary dark:bg-muted/70 dark:text-muted-foreground">
                 <History className="size-3.5" />
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
@@ -319,7 +319,7 @@ export function SearchHistoryList({
             <button
               type="button"
               onClick={() => onRemove(query)}
-              className="mr-2 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground/65 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+              className="mr-2 grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground/65 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t("deleteHistoryAria", { query })}
               title={t("delete")}
             >
@@ -336,7 +336,7 @@ export function SearchHistoryList({
               remaining > 0 ? Math.min(current + pageSize, queries.length) : pageSize,
             )
           }
-          className="mx-auto inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="mx-auto inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           aria-expanded={remaining === 0}
         >
           {remaining > 0 ? (
@@ -434,7 +434,7 @@ export function ResultList({
                 "disabled:cursor-default disabled:hover:bg-card disabled:hover:shadow-soft",
               )}
             >
-              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 font-mono text-xs text-primary">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-[hsl(var(--tk-lavender))] font-mono text-xs text-primary dark:bg-primary/10">
                 {index + 1}
               </span>
               <span className="min-w-0 flex-1">
@@ -442,7 +442,7 @@ export function ResultList({
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">
                     {section.heading || t("relatedMaterial")}
                   </span>
-                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 font-mono text-[10px] tabular-nums text-secondary-foreground">
                     {section.score.toFixed(3)}
                   </span>
                 </span>
@@ -483,7 +483,7 @@ export function ResultList({
             "disabled:cursor-default disabled:hover:bg-card disabled:hover:shadow-soft",
           )}
         >
-          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
             <Sparkles className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
@@ -492,7 +492,7 @@ export function ResultList({
                 {event.title || t("unnamedEvent")}
               </span>
               {!compact && event.category && (
-                <span className="shrink-0 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
+                <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
                   {event.category}
                 </span>
               )}
@@ -657,7 +657,7 @@ export function SearchSummaryCard({
     <div
       ref={cardRef}
       className={cn(
-        "flex shrink-0 flex-col overflow-hidden rounded-lg border border-amber-500/15 bg-amber-500/[0.04]",
+        "flex shrink-0 flex-col overflow-hidden rounded-2xl border border-amber-500/15 bg-amber-500/[0.04] shadow-soft",
         compact ? "px-3 py-2.5" : "px-4 py-3",
       )}
       style={expanded && availableHeight !== null
@@ -681,7 +681,7 @@ export function SearchSummaryCard({
             <button
               type="button"
               onClick={scrollToLatest}
-              className="inline-flex h-7 items-center rounded-md px-2 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-7 items-center rounded-full px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-amber-500/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("followOutput")}
             </button>
@@ -697,7 +697,7 @@ export function SearchSummaryCard({
               aria-expanded={expanded}
               aria-controls={contentId}
               aria-describedby={collapsed ? hintId : undefined}
-              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-amber-500/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               {expanded ? t("collapse") : t("expandAnswer")}
               {expanded ? (

@@ -25,7 +25,7 @@ describe('SagApiClient', () => {
       if (url.endsWith('/sources')) return json([{ id: 'source-1', name: 'Notes' }])
       if (url.endsWith('/search')) {
         return json({
-          query: '上传限制',
+          query: 'upload limit',
           sections: [{
             source_id: 'source-1', source_name: 'Notes', chunk_id: 'chunk-1',
             heading: 'Limits', content: '100 MB', score: 0.9, rank: 1,
@@ -39,14 +39,14 @@ describe('SagApiClient', () => {
     const signal = new AbortController().signal
 
     await expect(client.listSources(signal)).resolves.toEqual([{ id: 'source-1', name: 'Notes' }])
-    const result = await client.search({ query: '上传限制', sourceIds: ['source-1'], topK: 8 }, signal)
+    const result = await client.search({ query: 'upload limit', sourceIds: ['source-1'], topK: 8 }, signal)
 
     expect(fetch).toHaveBeenNthCalledWith(1, 'http://127.0.0.1:8000/api/v1/sources', expect.objectContaining({
       headers: expect.objectContaining({ Authorization: 'Bearer sag_local_value' }),
       signal,
     }))
     expect(fetch).toHaveBeenNthCalledWith(2, 'http://127.0.0.1:8000/api/v1/search', expect.objectContaining({
-      body: JSON.stringify({ query: '上传限制', source_ids: ['source-1'], top_k: 8, save_exploration: false }),
+      body: JSON.stringify({ query: 'upload limit', source_ids: ['source-1'], top_k: 8, save_exploration: false }),
       headers: expect.objectContaining({ Authorization: 'Bearer sag_local_value', 'Content-Type': 'application/json' }),
       method: 'POST',
       signal,
@@ -152,7 +152,7 @@ describe('SagApiClient', () => {
   it('preserves the SAG error envelope without including the connector token', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => json({
       error: {
-        code: 'validation_error', message: `文件过大: ${descriptor.accessToken}`,
+        code: 'validation_error', message: `File too large: ${descriptor.accessToken}`,
         layer: 'api', stage: 'upload', retryable: false, request_id: 'req-1',
       },
     }, 422))
@@ -163,7 +163,7 @@ describe('SagApiClient', () => {
     expect(error).toMatchObject({
       status: 422, code: 'validation_error', layer: 'api', stage: 'upload', retryable: false, requestId: 'req-1',
     })
-    expect(String(error)).toContain('文件过大')
+    expect(String(error)).toContain('File too large')
     expect(String(error)).not.toContain(descriptor.accessToken)
   })
 
@@ -180,7 +180,7 @@ describe('SagApiClient', () => {
 
   it('rejects a deletion response without a delete_document job', async () => {
     for (const payload of [
-      { detail: '文档已删除' },
+      { detail: 'Document deleted' },
       { id: null, type: 'delete_document', status: 'queued', source_id: 'source-1', document_id: 'doc-1', progress: 0, attempts: 0, error: null },
       { id: 'job-1', type: 'process_document', status: 'queued', source_id: 'source-1', document_id: 'doc-1', progress: 0, attempts: 0, error: null },
     ]) {

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Plug, RotateCw, Save, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { OpenAIAPIFormatField, ResponsesBaseURLField, ResponsesConnectionFields } from "./responses-connection-fields";
+import { OpenRouterModelPicker } from "./openrouter-model-picker";
 import { ChatbotConfigSections } from "./chatbot-config-sections";
 import { toast } from "sonner";
 
@@ -337,7 +338,16 @@ function BaseModelConfigForm() {
       providers.map((provider) => provider.default_base_url).filter(Boolean),
     );
     // Older workspaces may still use this preset after the catalog advances.
-    const knownModels = new Set([...providers.map((provider) => provider.default_model), "qwen3.6-flash"]);
+    const knownModels = new Set([
+      ...providers.map((provider) => provider.default_model),
+      ...providers.flatMap((provider) => provider.suggested_models ?? []),
+      "qwen3.6-flash",
+    ]);
+    const knownEmbeddingModels = new Set([
+      ...providers.map((provider) => provider.default_embedding_model).filter(Boolean),
+      "Qwen/Qwen3-Embedding-4B",
+      "bge-large-en-v1.5",
+    ]);
     const knownContextWindows = new Set(
       providers.map((provider) => provider.default_context_window),
     );
@@ -357,6 +367,19 @@ function BaseModelConfigForm() {
       temperature === current.default_temperature
     ) {
       setTemperature(next.default_temperature);
+    }
+    // Keep knowledge ingest ready: reuse OpenRouter credentials for embeddings
+    // and switch away from provider-specific embedding defaults when needed.
+    if (next.can_reuse_embedding_credentials) {
+      if (!embBaseUrl.trim() || knownUrls.has(embBaseUrl.trim())) {
+        setEmbBaseUrl("");
+      }
+      if (
+        next.default_embedding_model &&
+        (!embModel.trim() || knownEmbeddingModels.has(embModel.trim()))
+      ) {
+        setEmbModel(next.default_embedding_model);
+      }
     }
     setLlmProvider(next.id);
     setTestResult(null);
@@ -600,13 +623,36 @@ function BaseModelConfigForm() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="llm-model">{t("model")}</FieldLabel>
-                  <Input
-                    id="llm-model"
-                    value={llmModel}
-                    disabled={llmLocked}
-                    onChange={(event) => setLlmModel(event.target.value)}
-                    placeholder={providerSpec.default_model}
-                  />
+                  {llmProvider === "openrouter" ? (
+                    <OpenRouterModelPicker
+                      value={llmModel}
+                      disabled={llmLocked}
+                      apiKey={llmKey}
+                      baseUrl={llmBaseUrl}
+                      placeholder={providerSpec.default_model}
+                      onChange={(model) => {
+                        setLlmModel(model.id);
+                        if (model.context_length) {
+                          setCtxWindow(
+                            Math.min(2_000_000, Math.max(1024, model.context_length)),
+                          );
+                        }
+                        setTestResult(null);
+                      }}
+                      onCustomChange={(modelId) => {
+                        setLlmModel(modelId);
+                        setTestResult(null);
+                      }}
+                    />
+                  ) : (
+                    <Input
+                      id="llm-model"
+                      value={llmModel}
+                      disabled={llmLocked}
+                      onChange={(event) => setLlmModel(event.target.value)}
+                      placeholder={providerSpec.default_model}
+                    />
+                  )}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="llm-structured-mode">{t("structuredOutputMode")}</FieldLabel>

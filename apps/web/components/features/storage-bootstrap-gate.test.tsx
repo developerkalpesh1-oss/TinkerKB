@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import messages from "@/messages/zh-CN.json";
+import messages from "@/messages/en-US.json";
 import { api, ApiError } from "@/lib/api";
 import { clearToken, getToken, setToken } from "@/lib/auth";
 import {
@@ -40,8 +40,8 @@ function status(
 function provider(children: React.ReactNode) {
   return (
     <NextIntlClientProvider
-      locale="zh-CN"
-      timeZone="Asia/Shanghai"
+      locale="en-US"
+      timeZone="UTC"
       messages={messages}
     >
       {children}
@@ -78,7 +78,7 @@ function renderView(
         onLogin={vi.fn()}
         onRetry={vi.fn()}
       >
-        <div>应用已挂载</div>
+        <div>App mounted</div>
       </StorageBootstrapGateView>,
     ),
   );
@@ -90,7 +90,7 @@ async function mountGate(options: { strict?: boolean } = {}) {
   const root = createRoot(container);
   const gate = provider(
     <StorageBootstrapGate>
-      <div>应用已挂载</div>
+      <div>App mounted</div>
     </StorageBootstrapGate>,
   );
   await act(async () => {
@@ -181,26 +181,26 @@ describe("storage bootstrap state", () => {
 
 describe("StorageBootstrapGateView", () => {
   it("renders application children only when storage is ready", () => {
-    expect(renderView(status("ready"))).toContain("应用已挂载");
-    expect(renderView(status("processing"))).not.toContain("应用已挂载");
+    expect(renderView(status("ready"))).toContain("App mounted");
+    expect(renderView(status("processing"))).not.toContain("App mounted");
   });
 
   it("shows existing-account login without registration when a choice is required", () => {
     const html = renderView(status("choice_required"));
-    expect(html).toContain("检测到不兼容的旧知识数据");
-    expect(html).toContain("重新上传文档");
-    expect(html).not.toContain("迁移旧知识库");
+    expect(html).toContain("Incompatible legacy knowledge data was detected");
+    expect(html).toContain("upload your documents again");
+    expect(html).not.toContain("Migrate legacy knowledge base");
     expect(html).not.toContain("0.7");
     expect(html).not.toContain("0.8.2");
-    expect(html).toContain("使用现有账户登录");
-    expect(html).not.toContain("注册");
+    expect(html).toContain("Sign in with an existing account");
+    expect(html).not.toContain("Register");
     expect(html).not.toContain("/Users/owner/legacy-engine");
   });
 
   it("shows only choices allowed by the backend for historical rebuilds", () => {
     const html = renderView(status("choice_required", { choices: ["fresh"] }), { authenticated: true });
-    expect(html).toContain("创建全新知识库");
-    expect(html).not.toContain("迁移旧知识库");
+    expect(html).toContain("Create a fresh knowledge base");
+    expect(html).not.toContain("Migrate legacy knowledge base");
   });
 
   it("requires a second confirmation and explains the fresh-workspace effects", () => {
@@ -208,14 +208,14 @@ describe("StorageBootstrapGateView", () => {
       status("choice_required", { preserved_path: "/Users/owner/legacy-engine" }),
       { authenticated: true, selectedChoice: "fresh" },
     );
-    expect(html).toContain("再次确认");
-    expect(html).toContain("保留账号和模型配置");
-    expect(html).toContain("备份");
-    expect(html).toContain("会话");
-    expect(html).toContain("智能体");
-    expect(html).toContain("不会出现在新的 SAG 中");
-    expect(html).toContain("需要重新上传文档");
-    expect(html).toContain("不支持自动合并");
+    expect(html).toContain("Confirm again");
+    expect(html).toContain("keep your account and model settings");
+    expect(html).toContain("backup");
+    expect(html).toContain("conversations");
+    expect(html).toContain("agents");
+    expect(html).toContain("will no longer appear in TinkerKB");
+    expect(html).toContain("Upload your documents again");
+    expect(html).toContain("automatic merging is not supported");
     expect(html).toContain("/Users/owner/legacy-engine");
   });
 
@@ -223,14 +223,14 @@ describe("StorageBootstrapGateView", () => {
     const choice = renderView(status("choice_required"), { authenticated: true });
     const processing = renderView(status("processing", { stage: "copying" }));
     const failed = renderView(
-      status("failed", { error: "磁盘空间不足", recoverable: true }),
+      status("failed", { error: "Insufficient disk space", recoverable: true }),
       { authenticated: true },
     );
-    expect(choice).not.toContain("迁移旧知识库");
-    expect(choice).toContain("创建全新知识库");
-    expect(processing).toContain("正在复制旧知识库");
-    expect(failed).toContain("磁盘空间不足");
-    expect(failed).toContain("重试");
+    expect(choice).not.toContain("Migrate legacy knowledge base");
+    expect(choice).toContain("Create a fresh knowledge base");
+    expect(processing).toContain("Copying the legacy knowledge base");
+    expect(failed).toContain("Insufficient disk space");
+    expect(failed).toContain("Retry");
   });
 });
 
@@ -239,7 +239,7 @@ describe("StorageBootstrapGate interactions", () => {
     vi.spyOn(api, "storageBootstrap").mockResolvedValue(status("ready"));
     vi.mocked(api.authStatus).mockRejectedValue(new Error("unavailable"));
     const mounted = await mountGate();
-    expect(mounted.container.textContent).toContain("应用已挂载");
+    expect(mounted.container.textContent).toContain("App mounted");
     expect(api.authStatus).not.toHaveBeenCalled();
     await unmount(mounted.root, mounted.container);
   });
@@ -249,10 +249,10 @@ describe("StorageBootstrapGate interactions", () => {
     vi.spyOn(api, "storageBootstrap").mockResolvedValue(status("choice_required"));
     const choose = vi.spyOn(api, "chooseStorageBootstrap");
     const mounted = await mountGate();
-    await click(button(mounted.container, "创建全新知识库"));
-    await click(button(mounted.container, "返回"));
+    await click(button(mounted.container, "Create a fresh knowledge base"));
+    await click(button(mounted.container, "Back to choices"));
     expect(choose).not.toHaveBeenCalled();
-    expect(mounted.container.textContent).toContain("创建全新知识库");
+    expect(mounted.container.textContent).toContain("Create a fresh knowledge base");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -279,9 +279,9 @@ describe("StorageBootstrapGate interactions", () => {
 
     expect(getToken()).toBe("existing-token");
     expect(load).toHaveBeenCalledTimes(1);
-    expect(mounted.container.textContent).toContain("创建全新知识库");
-    expect(mounted.container.textContent).not.toContain("迁移旧知识库");
-    expect(mounted.container.textContent).not.toContain("使用现有账户登录");
+    expect(mounted.container.textContent).toContain("Create a fresh knowledge base");
+    expect(mounted.container.textContent).not.toContain("Migrate legacy knowledge base");
+    expect(mounted.container.textContent).not.toContain("Sign in with an existing account");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -289,14 +289,14 @@ describe("StorageBootstrapGate interactions", () => {
     setToken("expired-token");
     const load = vi
       .spyOn(api, "storageBootstrap")
-      .mockRejectedValueOnce(new ApiError(401, "auth_error", "登录已过期"))
+      .mockRejectedValueOnce(new ApiError(401, "auth_error", "Your session has expired. Sign in again."))
       .mockResolvedValueOnce(status("choice_required"));
 
     const mounted = await mountGate();
 
     expect(load).toHaveBeenCalledTimes(2);
     expect(getToken()).toBeNull();
-    expect(mounted.container.textContent).toContain("使用现有账户登录");
+    expect(mounted.container.textContent).toContain("Sign in with an existing account");
     expect(window.location.pathname).not.toBe("/login");
     await unmount(mounted.root, mounted.container);
   });
@@ -305,7 +305,7 @@ describe("StorageBootstrapGate interactions", () => {
     vi.spyOn(api, "storageBootstrap").mockResolvedValue(status("choice_required"));
     const login = vi
       .spyOn(api, "login")
-      .mockRejectedValueOnce(new ApiError(401, "auth_error", "账户不存在"))
+      .mockRejectedValueOnce(new ApiError(401, "auth_error", "Account not found"))
       .mockResolvedValueOnce({
         access_token: "owner-token",
         token_type: "bearer",
@@ -314,17 +314,17 @@ describe("StorageBootstrapGate interactions", () => {
     const mounted = await mountGate();
 
     await enterLoginName(mounted.container, "Missing");
-    await click(button(mounted.container, "登录"));
+    await click(button(mounted.container, "Sign in and continue"));
     expect(login).toHaveBeenLastCalledWith({ name: "Missing" });
-    expect(mounted.container.textContent).toContain("账户不存在");
-    expect(mounted.container.textContent).toContain("使用现有账户登录");
+    expect(mounted.container.textContent).toContain("Account not found");
+    expect(mounted.container.textContent).toContain("Sign in with an existing account");
 
     await enterLoginName(mounted.container, "Owner");
-    await click(button(mounted.container, "登录"));
+    await click(button(mounted.container, "Sign in and continue"));
     expect(login).toHaveBeenLastCalledWith({ name: "Owner" });
     expect(getToken()).toBe("owner-token");
-    expect(mounted.container.textContent).toContain("创建全新知识库");
-    expect(mounted.container.textContent).not.toContain("迁移旧知识库");
+    expect(mounted.container.textContent).toContain("Create a fresh knowledge base");
+    expect(mounted.container.textContent).not.toContain("Migrate legacy knowledge base");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -339,9 +339,9 @@ describe("StorageBootstrapGate interactions", () => {
       );
       const mounted = await mountGate();
 
-      await click(button(mounted.container, "创建全新知识库"));
+      await click(button(mounted.container, "Create a fresh knowledge base"));
       expect(choose).not.toHaveBeenCalled();
-      const confirm = button(mounted.container, "确认并开始");
+      const confirm = button(mounted.container, "Confirm and start");
       await act(async () => {
         confirm.click();
         confirm.click();
@@ -349,7 +349,7 @@ describe("StorageBootstrapGate interactions", () => {
       expect(choose).toHaveBeenCalledTimes(1);
       expect(choose).toHaveBeenCalledWith(choice);
       await act(async () => resolveChoice(status("processing", { stage: "queued" })));
-      expect(mounted.container.textContent).toContain("正在准备新的知识库存储");
+      expect(mounted.container.textContent).toContain("Preparing the new knowledge storage");
       await unmount(mounted.root, mounted.container);
     },
   );
@@ -358,17 +358,17 @@ describe("StorageBootstrapGate interactions", () => {
     setToken("owner-token");
     vi.spyOn(api, "storageBootstrap")
       .mockResolvedValueOnce(status("choice_required"))
-      .mockRejectedValueOnce(new ApiError(0, "timeout", "请求超时，请检查网络后重试"));
+      .mockRejectedValueOnce(new ApiError(0, "timeout", "The request timed out. Check your connection and try again."));
     vi.spyOn(api, "chooseStorageBootstrap").mockRejectedValue(
-      new ApiError(0, "timeout", "请求超时，请检查网络后重试"),
+      new ApiError(0, "timeout", "The request timed out. Check your connection and try again."),
     );
     const mounted = await mountGate();
 
-    await click(button(mounted.container, "创建全新知识库"));
-    await click(button(mounted.container, "确认并开始"));
+    await click(button(mounted.container, "Create a fresh knowledge base"));
+    await click(button(mounted.container, "Confirm and start"));
 
-    expect(mounted.container.textContent).toContain("正在准备新的知识库存储");
-    expect(mounted.container.textContent).not.toContain("请求超时");
+    expect(mounted.container.textContent).toContain("Preparing the new knowledge storage");
+    expect(mounted.container.textContent).not.toContain("timed out");
     expect([...mounted.container.querySelectorAll("button")]).toHaveLength(0);
     await unmount(mounted.root, mounted.container);
   });
@@ -387,11 +387,11 @@ describe("StorageBootstrapGate interactions", () => {
     );
     const mounted = await mountGate();
 
-    await click(button(mounted.container, "创建全新知识库"));
-    await click(button(mounted.container, "确认并开始"));
+    await click(button(mounted.container, "Create a fresh knowledge base"));
+    await click(button(mounted.container, "Confirm and start"));
 
     expect(load).toHaveBeenCalledTimes(2);
-    expect(mounted.container.textContent).toContain("正在备份业务数据");
+    expect(mounted.container.textContent).toContain("Backing up application data");
     expect(mounted.container.textContent).not.toContain("Gateway Timeout");
     expect([...mounted.container.querySelectorAll("button")]).toHaveLength(0);
     await unmount(mounted.root, mounted.container);
@@ -401,14 +401,14 @@ describe("StorageBootstrapGate interactions", () => {
     setToken("expired-token");
     vi.spyOn(api, "storageBootstrap").mockResolvedValue(status("choice_required"));
     vi.spyOn(api, "chooseStorageBootstrap").mockRejectedValue(
-      new ApiError(401, "auth_error", "登录已过期"),
+      new ApiError(401, "auth_error", "Your session has expired. Sign in again."),
     );
     const mounted = await mountGate();
 
-    await click(button(mounted.container, "创建全新知识库"));
-    await click(button(mounted.container, "确认并开始"));
+    await click(button(mounted.container, "Create a fresh knowledge base"));
+    await click(button(mounted.container, "Confirm and start"));
     expect(getToken()).toBeNull();
-    expect(mounted.container.textContent).toContain("使用现有账户登录");
+    expect(mounted.container.textContent).toContain("Sign in with an existing account");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -422,10 +422,10 @@ describe("StorageBootstrapGate interactions", () => {
     );
     const mounted = await mountGate();
 
-    await click(button(mounted.container, "重试"));
+    await click(button(mounted.container, "Retry"));
     expect(choose).toHaveBeenCalledTimes(1);
     expect(choose).toHaveBeenCalledWith("fresh");
-    expect(mounted.container.textContent).toContain("正在准备新的知识库存储");
+    expect(mounted.container.textContent).toContain("Preparing the new knowledge storage");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -435,14 +435,14 @@ describe("StorageBootstrapGate interactions", () => {
       status("failed", { recoverable: true, accepted_choice: "fresh" }),
     );
     const choose = vi.spyOn(api, "chooseStorageBootstrap").mockRejectedValue(
-      new ApiError(401, "auth_error", "登录已过期"),
+      new ApiError(401, "auth_error", "Your session has expired. Sign in again."),
     );
     const mounted = await mountGate();
 
-    await click(button(mounted.container, "重试"));
+    await click(button(mounted.container, "Retry"));
     expect(choose).toHaveBeenCalledWith("fresh");
     expect(getToken()).toBeNull();
-    expect(mounted.container.textContent).toContain("使用现有账户登录");
+    expect(mounted.container.textContent).toContain("Sign in with an existing account");
     await unmount(mounted.root, mounted.container);
   });
 
@@ -452,9 +452,9 @@ describe("StorageBootstrapGate interactions", () => {
     const load = vi
       .spyOn(api, "storageBootstrap")
       .mockResolvedValueOnce(status("processing", { stage: "queued" }))
-      .mockRejectedValueOnce(new ApiError(401, "auth_error", "登录已过期"))
+      .mockRejectedValueOnce(new ApiError(401, "auth_error", "Your session has expired. Sign in again."))
       .mockResolvedValueOnce(
-        status("failed", { error: "升级暂停", recoverable: true }),
+        status("failed", { error: "Upgrade paused", recoverable: true }),
       );
     const mounted = await mountGate();
 
@@ -462,7 +462,7 @@ describe("StorageBootstrapGate interactions", () => {
 
     expect(load).toHaveBeenCalledTimes(3);
     expect(getToken()).toBeNull();
-    expect(mounted.container.textContent).toContain("使用现有账户登录");
+    expect(mounted.container.textContent).toContain("Sign in with an existing account");
     expect(window.location.pathname).not.toBe("/login");
     await unmount(mounted.root, mounted.container);
   });
@@ -478,12 +478,12 @@ describe("StorageBootstrapGate interactions", () => {
     const mounted = await mountGate();
 
     await act(async () => vi.advanceTimersByTimeAsync(1_000));
-    expect(mounted.container.textContent).toContain("暂时无法获取升级进度");
+    expect(mounted.container.textContent).toContain("Upgrade progress is temporarily unavailable. Retrying will continue.");
     await act(async () => vi.advanceTimersByTimeAsync(1_000));
-    expect(mounted.container.textContent).toContain("正在复制旧知识库");
-    expect(mounted.container.textContent).not.toContain("暂时无法获取升级进度");
+    expect(mounted.container.textContent).toContain("Copying the legacy knowledge base");
+    expect(mounted.container.textContent).not.toContain("Upgrade progress is temporarily unavailable. Retrying will continue.");
     await act(async () => vi.advanceTimersByTimeAsync(1_000));
-    expect(mounted.container.textContent).toContain("应用已挂载");
+    expect(mounted.container.textContent).toContain("App mounted");
     await act(async () => vi.advanceTimersByTimeAsync(3_000));
     expect(load).toHaveBeenCalledTimes(4);
     await unmount(mounted.root, mounted.container);
@@ -512,7 +512,7 @@ describe("existing workspace configuration independence", () => {
     const config = vi.spyOn(api, "getModelConfig").mockRejectedValue(error);
     const mounted = await mountGate();
     try {
-      expect(mounted.container.textContent).toContain("应用已挂载");
+      expect(mounted.container.textContent).toContain("App mounted");
       expect(config).not.toHaveBeenCalled();
     } finally {
       await unmount(mounted.root, mounted.container);

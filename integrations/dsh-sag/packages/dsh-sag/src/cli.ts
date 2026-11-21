@@ -38,14 +38,14 @@ interface ParsedCommand {
   readonly url?: string
 }
 
-const HELP = `用法：
+const HELP = `Usage:
   dsh-sag setup
-  dsh-sag setup --url <SAG 本机地址>
-  dsh-sag setup <SAG 导出文件>
+  dsh-sag setup --url <local SAG URL>
+  dsh-sag setup <SAG export file>
   dsh-sag doctor
 `
 
-const RECOVERY = `请启动 SAG 后重试；也可运行 ${SAG_SETUP_COMMAND} 重新发现。\n`
+const RECOVERY = `Start SAG and try again, or run ${SAG_SETUP_COMMAND} to rediscover.\n`
 
 function usage(io: CliIo, message?: string): number {
   if (message !== undefined) io.stderr(`${message}\n`)
@@ -66,23 +66,23 @@ function parse(argv: readonly string[], io: CliIo): ParsedCommand | number {
       strict: false,
     })
   } catch {
-    return usage(io, '参数无效。')
+    return usage(io, 'Invalid arguments.')
   }
   const keys = Object.keys(result.values)
-  if (keys.some(key => key !== 'help' && key !== 'url')) return usage(io, '参数无效。')
-  if (result.values.help === true) return result.positionals.length === 0 && keys.length === 1 ? { kind: 'help' } : usage(io, '参数无效。')
+  if (keys.some(key => key !== 'help' && key !== 'url')) return usage(io, 'Invalid arguments.')
+  if (result.values.help === true) return result.positionals.length === 0 && keys.length === 1 ? { kind: 'help' } : usage(io, 'Invalid arguments.')
   const [command, ...positionals] = result.positionals
   if (command === 'doctor' && positionals.length === 0 && keys.length === 0) return { kind: 'doctor' }
-  if (command !== 'setup') return usage(io, '参数无效。')
+  if (command !== 'setup') return usage(io, 'Invalid arguments.')
   const url = result.values.url
-  if (url !== undefined && (typeof url !== 'string' || positionals.length !== 0)) return usage(io, '参数无效。')
-  if (url === undefined && positionals.length > 1) return usage(io, '参数无效。')
+  if (url !== undefined && (typeof url !== 'string' || positionals.length !== 0)) return usage(io, 'Invalid arguments.')
+  if (url === undefined && positionals.length > 1) return usage(io, 'Invalid arguments.')
   if (url !== undefined) {
     try {
       const parsed = new URL(url)
       if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) throw new Error('invalid URL')
     } catch {
-      return usage(io, 'SAG 地址必须是没有用户名或密码的 HTTP(S) 地址。')
+      return usage(io, 'The SAG URL must be HTTP(S) without a username or password.')
     }
     return { kind: 'setup', url }
   }
@@ -96,7 +96,7 @@ function expandHome(path: string, getHome: () => string): string {
 }
 
 function redactedMessage(error: unknown, secrets: readonly string[] = []): string {
-  const message = typeof error === 'string' ? error : error instanceof Error ? error.message : '未知错误'
+  const message = typeof error === 'string' ? error : error instanceof Error ? error.message : 'Unknown error'
   return secrets.reduce((value, secret) => secret ? value.split(secret).join('<redacted>') : value, message)
     .replace(/Bearer\s+[^\s,;]+/giu, 'Bearer <redacted>')
     .replace(/([?&](?:access_)?token=)[^&#\s]+/giu, '$1<redacted>')
@@ -105,19 +105,19 @@ function redactedMessage(error: unknown, secrets: readonly string[] = []): strin
 
 function diagnostic(report: SagConnectionReport, io: CliIo): void {
   if (report.status !== 'ready') {
-    io.stderr(`SAG 未就绪：${report.status}\n`)
+    io.stderr(`SAG is not ready: ${report.status}\n`)
     for (const error of report.errors ?? []) io.stderr(`- ${redactedMessage(error)}\n`)
     for (const item of report.discovery?.diagnostics ?? []) io.stderr(`- ${redactedMessage(item.action)}\n`)
     return
   }
-  io.stdout('SAG 已连接。\n')
-  io.stdout(`健康检查：${report.health ? '正常' : '失败'}；就绪检查：${report.ready ? '通过' : '失败'}。\n`)
-  io.stdout(`知识源：${report.sourceCount} 个。\n`)
+  io.stdout('SAG is connected.\n')
+  io.stdout(`Health: ${report.health ? 'ok' : 'failed'}; readiness: ${report.ready ? 'passed' : 'failed'}.\n`)
+  io.stdout(`Sources: ${report.sourceCount}.\n`)
   if (report.capabilities !== undefined) {
     if (report.capabilities.upload !== undefined) {
-      io.stdout(`文件上传：最多 ${report.capabilities.upload.maxMb} MiB；支持 ${report.capabilities.upload.extensions.join('、')}。\n`)
+      io.stdout(`File upload: up to ${report.capabilities.upload.maxMb} MiB; supported: ${report.capabilities.upload.extensions.join(', ')}.\n`)
     } else {
-      io.stdout('文件上传：当前 SAG 未提供。\n')
+      io.stdout('File upload: not provided by this SAG.\n')
     }
   }
 }
@@ -153,7 +153,7 @@ async function runSetup(
     try {
       descriptor = parseConnectionDescriptor(JSON.parse(await (dependencies.readFile ?? readFile)(filename, 'utf8')))
     } catch (error) {
-      io.stderr(`无法读取 SAG 导出文件：${redactedMessage(error)}\n`)
+      io.stderr(`Failed to read the SAG export file: ${redactedMessage(error)}\n`)
       return 1
     }
     discover = async () => setupDiscovery(descriptor)
@@ -167,7 +167,7 @@ async function runSetup(
   try {
     report = await setupManager(runtime, discover, dependencies.requestTimeoutMs).ensureConnected(controller.signal)
   } catch (error) {
-    io.stderr(`连接 SAG 失败：${redactedMessage(error)}\n`)
+    io.stderr(`Failed to connect to SAG: ${redactedMessage(error)}\n`)
     return 1
   }
   if (report.status !== 'ready') {
@@ -176,14 +176,14 @@ async function runSetup(
     return 1
   }
   if (report.descriptor === undefined) {
-    io.stderr('SAG 连接缺少可保存的连接描述。\n')
+    io.stderr('The SAG connection is missing a persistable descriptor.\n')
     return 1
   }
   rememberSecret(report.descriptor.accessToken)
   try {
     await runtime.store.save(report.descriptor)
   } catch (error) {
-    io.stderr(`保存 SAG 配置失败：${redactedMessage(error, [report.descriptor.accessToken])}\n`)
+    io.stderr(`Failed to save the SAG configuration: ${redactedMessage(error, [report.descriptor.accessToken])}\n`)
     return 1
   }
   diagnostic(report, io)
@@ -207,7 +207,7 @@ async function runDoctor(runtime: CliRuntime, io: CliIo, requestTimeoutMs?: numb
     } catch {
       // The original diagnostic remains the actionable failure.
     }
-    io.stderr(`SAG 检查失败：${redactedMessage(error, secrets)}\n`)
+    io.stderr(`SAG check failed: ${redactedMessage(error, secrets)}\n`)
     return 1
   }
   diagnostic(report, io)
@@ -240,7 +240,7 @@ export async function runCli(argv: readonly string[], io: CliIo, dependencies: C
       ? await runSetup(command, runtime, io, dependencies, secret => { secrets = [...secrets, secret] })
       : await runDoctor(runtime, io, dependencies.requestTimeoutMs)
   } catch (error) {
-    io.stderr(`dsh-sag 失败：${redactedMessage(error, secrets)}\n`)
+    io.stderr(`dsh-sag failed: ${redactedMessage(error, secrets)}\n`)
     code = 1
   } finally {
     if (runtime !== undefined) {
@@ -253,7 +253,7 @@ export async function runCli(argv: readonly string[], io: CliIo, dependencies: C
         } catch {
           // Cleanup reporting must continue even when the backing store is unavailable.
         }
-        io.stderr(`清理 dsh-sag 运行环境失败：${redactedMessage(error, secrets)}\n`)
+        io.stderr(`Failed to clean up the dsh-sag runtime: ${redactedMessage(error, secrets)}\n`)
         code = 1
       }
     }
